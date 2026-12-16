@@ -1,0 +1,228 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://printdeck.local/schemas/config.schema.json",
+  "title": "PrintDeck AppConfig",
+  "description": "Configuración exportable de PrintDeck. Nunca contiene claves API en claro: auth.keyRef apunta a SecretStore.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "activeProfileId", "profiles", "layout", "ui"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1, "description": "Versión del esquema para migraciones." },
+    "activeProfileId": { "type": "string", "minLength": 1 },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/profile" }
+    },
+    "layout": { "$ref": "#/definitions/layout" },
+    "ui": { "$ref": "#/definitions/ui" },
+    "plugins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shortcuts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "url"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "url": { "type": "string", "minLength": 1 },
+              "icon": { "type": "string" }
+            }
+          }
+        },
+        "embedOctoPrintUi": { "type": "boolean", "default": true }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowCleartext": { "type": "boolean", "default": true },
+        "trustSelfSigned": { "type": "boolean", "default": false },
+        "certificateSha256": { "type": "string", "pattern": "^([0-9a-fA-F]{2}:?){32}$" }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "logLevel": { "enum": ["error", "warn", "info", "debug"], "default": "info" }
+      }
+    },
+    "batteryGuard": { "$ref": "#/definitions/batteryGuard" }
+  },
+  "definitions": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "server"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "server": { "$ref": "#/definitions/server" },
+        "auth": { "$ref": "#/definitions/auth" },
+        "camera": { "$ref": "#/definitions/camera" },
+        "advanced": { "$ref": "#/definitions/advanced" }
+      }
+    },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "host", "port"],
+      "properties": {
+        "scheme": { "enum": ["http", "https"], "default": "http" },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "description": "IPv4, IPv6 entre corchetes o nombre de host. Sin esquema ni puerto.",
+          "pattern": "^[^\\s/:]+$|^\\[[0-9a-fA-F:]+\\]$"
+        },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 80 }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["apiKey", "appKey"] },
+        "keyRef": { "type": "string", "description": "Identificador en SecretStore; nunca la clave." },
+        "user": { "type": "string", "description": "Usuario de OctoPrint (opcional, solo para el flujo de app keys)." }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["snapshot", "mjpeg"], "default": "snapshot" },
+        "snapshotUrl": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "flipH": { "type": "boolean", "default": false },
+        "flipV": { "type": "boolean", "default": false },
+        "rotate90": { "type": "boolean", "default": false },
+        "intervalMs": { "enum": [500, 1000, 2000], "default": 1000 }
+      }
+    },
+    "advanced": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pollActiveMs": { "type": "integer", "minimum": 1000, "maximum": 10000, "default": 2000 },
+        "pollIdleMs": { "type": "integer", "minimum": 2000, "maximum": 30000, "default": 5000 },
+        "timeoutMs": { "type": "integer", "minimum": 3000, "maximum": 30000, "default": 10000 }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pages"],
+      "properties": {
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/page" }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "widgets"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "widgets": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/widgetInstance" }
+        }
+      }
+    },
+    "widgetInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "x", "y", "w", "h"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "minLength": 1, "description": "Debe existir en specs/widgets.json." },
+        "x": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "y": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "w": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "h": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "options": { "type": "object" }
+      }
+    },
+    "batteryGuard": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Cuidado de batería. Invariante: resumeAt < stopAt. El control real depende del backend; sin root se usa un enchufe externo.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "backend": { "enum": ["monitorOnly", "externalPlug", "rootSysfs", "shizuku"], "default": "monitorOnly" },
+        "stopAt": { "type": "integer", "minimum": 40, "maximum": 100, "default": 90 },
+        "resumeAt": { "type": "integer", "minimum": 5, "maximum": 80, "default": 20 },
+        "pollSeconds": { "type": "integer", "minimum": 30, "maximum": 600, "default": 60 },
+        "minDwellMinutes": { "type": "integer", "minimum": 1, "maximum": 120, "default": 10 },
+        "temperature": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stopAboveC": { "type": "integer", "minimum": 35, "maximum": 60, "default": 45 },
+            "resumeBelowC": { "type": "integer", "minimum": 30, "maximum": 55, "default": 40 }
+          }
+        },
+        "plug": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "onUrl": { "type": "string" },
+            "offUrl": { "type": "string" },
+            "statusUrl": { "type": "string" },
+            "method": { "enum": ["GET", "POST"], "default": "GET" },
+            "authSecretRef": { "type": "string" },
+            "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 15000, "default": 5000 }
+          }
+        },
+        "root": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "chargeNode": { "type": "string" },
+            "invert": { "type": "boolean", "default": false }
+          }
+        },
+        "failSafe": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "keepPowerOn": { "type": "boolean", "default": true },
+            "maxOffMinutes": { "type": "integer", "minimum": 30, "maximum": 1440, "default": 720 }
+          }
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": { "enum": ["dark", "light", "auto"], "default": "dark" },
+        "orientation": { "enum": ["portrait", "landscape", "auto"], "default": "portrait" },
+        "keepAwake": { "type": "boolean", "default": true },
+        "brightness": { "type": "number", "minimum": 0.05, "maximum": 1, "default": 0.6 },
+        "fontScale": { "type": "number", "minimum": 0.8, "maximum": 1.5, "default": 1 },
+        "nightMode": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "from": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            "to": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            "brightness": { "type": "number", "minimum": 0.02, "maximum": 0.5, "default": 0.1 }
+          }
+        }
+      }
+    }
+  }
+}

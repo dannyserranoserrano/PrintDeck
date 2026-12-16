@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "grid": {
+    "portrait": { "columns": 4, "rows": 6 },
+    "landscape": { "columns": 6, "rows": 4 },
+    "minWidgetSpan": 1,
+    "maxWidgetSpan": 4
+  },
+  "widgets": [
+    {
+      "id": "status",
+      "name": { "es": "Estado", "en": "Status" },
+      "category": "status",
+      "priority": "must",
+      "sizes": [
+        { "id": "large", "w": 4, "h": 2 },
+        { "id": "compact", "w": 2, "h": 1 }
+      ],
+      "defaultSize": "large",
+      "dataSources": ["connection", "job", "printer"],
+      "options": [
+        { "key": "showFileName", "type": "boolean", "default": true },
+        { "key": "showServerVersion", "type": "boolean", "default": false }
+      ],
+      "actions": ["openConnectionPanel"],
+      "states": ["printing", "paused", "cancelling", "error", "finished", "idle", "offline", "not-connected"],
+      "octoprint": { "rest": ["GET /api/job", "GET /api/printer"] },
+      "notes": "Estado normalizado + nombre de impresora + conexión. Nunca muestra la IP ni la clave."
+    },
+    {
+      "id": "progress",
+      "name": { "es": "Progreso y ETA", "en": "Progress & ETA" },
+      "category": "status",
+      "priority": "must",
+      "sizes": [
+        { "id": "square", "w": 2, "h": 2 },
+        { "id": "compact", "w": 2, "h": 1 }
+      ],
+      "defaultSize": "square",
+      "dataSources": ["job"],
+      "options": [
+        { "key": "showFinishTime", "type": "boolean", "default": true },
+        { "key": "countdownLocally", "type": "boolean", "default": true }
+      ],
+      "actions": [],
+      "states": ["known", "unknown-eta", "idle"],
+      "octoprint": { "rest": ["GET /api/job"] },
+      "notes": "Anillo de progreso + tiempo restante + hora de fin. Si no hay ETA, muestra '--'."
+    },
+    {
+      "id": "temperatures",
+      "name": { "es": "Temperaturas", "en": "Temperatures" },
+      "category": "status",
+      "priority": "must",
+      "sizes": [
+        { "id": "wide", "w": 4, "h": 1 },
+        { "id": "compact", "w": 2, "h": 1 }
+      ],
+      "defaultSize": "compact",
+      "dataSources": ["printer"],
+      "options": [
+        { "key": "showTarget", "type": "boolean", "default": true },
+        { "key": "showChamber", "type": "boolean", "default": true }
+      ],
+      "actions": ["preheat"],
+      "states": ["heating", "at-target", "cooling", "unavailable"],
+      "octoprint": { "rest": ["GET /api/printer"] },
+      "notes": "tool0..n, bed y chamber. Color por cercanía al objetivo."
+    },
+    {
+      "id": "temp-chart",
+      "name": { "es": "Gráfica térmica", "en": "Temperature chart" },
+      "category": "status",
+      "priority": "should",
+      "sizes": [{ "id": "large", "w": 4, "h": 2 }],
+      "defaultSize": "large",
+      "dataSources": ["printer", "tempsHistory"],
+      "options": [
+        { "key": "minutes", "type": "enum", "values": [5, 10, 20], "default": 10 },
+        { "key": "showBed", "type": "boolean", "default": true }
+      ],
+      "actions": [],
+      "states": ["collecting", "paused", "unavailable"],
+      "octoprint": { "rest": ["GET /api/printer"] },
+      "notes": "Canvas propio, máximo 120 puntos en RAM."
+    },
+    {
+      "id": "webcam",
+      "name": { "es": "Cámara", "en": "Webcam" },
+      "category": "media",
+      "priority": "should",
+      "sizes": [
+        { "id": "large", "w": 4, "h": 2 },
+        { "id": "square", "w": 2, "h": 2 }
+      ],
+      "defaultSize": "large",
+      "dataSources": ["camera"],
+      "options": [
+        { "key": "mode", "type": "enum", "values": ["snapshot", "mjpeg"], "default": "snapshot" },
+        { "key": "intervalMs", "type": "enum", "values": [500, 1000, 2000], "default": 1000 },
+        { "key": "flipH", "type": "boolean", "default": false },
+        { "key": "flipV", "type": "boolean", "default": false },
+        { "key": "rotate90", "type": "boolean", "default": false }
+      ],
+      "actions": ["openFullscreen"],
+      "states": ["loading", "live", "error"],
+      "octoprint": { "media": ["/webcam/?action=snapshot", "/webcam/?action=stream"] },
+      "notes": "Snapshot vía puente nativo por defecto para evitar mixed content."
+    },
+    {
+      "id": "print-controls",
+      "name": { "es": "Controles", "en": "Print controls" },
+      "category": "control",
+      "priority": "must",
+      "sizes": [
+        { "id": "wide", "w": 4, "h": 1 },
+        { "id": "compact", "w": 2, "h": 1 }
+      ],
+      "defaultSize": "wide",
+      "dataSources": ["job", "printer"],
+      "options": [
+        { "key": "confirmCancel", "type": "boolean", "default": true },
+        { "key": "showRestart", "type": "boolean", "default": false }
+      ],
+      "actions": ["pause", "resume", "cancel", "restart"],
+      "states": ["printing", "paused", "cancelling", "idle", "disabled"],
+      "octoprint": { "rest": ["POST /api/job"] },
+      "notes": "Cancelar siempre con confirmación. Deshabilitado sin permiso PRINT."
+    },
+    {
+      "id": "job-info",
+      "name": { "es": "Trabajo", "en": "Job info" },
+      "category": "status",
+      "priority": "should",
+      "sizes": [
+        { "id": "wide", "w": 4, "h": 1 },
+        { "id": "compact", "w": 2, "h": 1 }
+      ],
+      "defaultSize": "compact",
+      "dataSources": ["job"],
+      "options": [
+        { "key": "showFilament", "type": "boolean", "default": true },
+        { "key": "showLayer", "type": "boolean", "default": true }
+      ],
+      "actions": [],
+      "states": ["with-job", "no-job"],
+      "octoprint": { "rest": ["GET /api/job"] },
+      "notes": "Capa solo si un plugin la aporta; degradar si no existe."
+    },
+    {
+      "id": "files",
+      "name": { "es": "Ficheros", "en": "Files" },
+      "category": "control",
+      "priority": "should",
+      "sizes": [{ "id": "large", "w": 4, "h": 3 }],
+      "defaultSize": "large",
+      "dataSources": ["files"],
+      "options": [
+        { "key": "showFolders", "type": "boolean", "default": true },
+        { "key": "confirmPrint", "type": "boolean", "default": true }
+      ],
+      "actions": ["select", "print", "refresh"],
+      "states": ["loading", "empty", "list", "error"],
+      "octoprint": { "rest": ["GET /api/files?recursive=true", "POST /api/files/{origin}/{path}"] },
+      "notes": "Solo lectura + seleccionar/imprimir en el MVP; borrar y subir no."
+    },
+    {
+      "id": "terminal",
+      "name": { "es": "Consola G-code", "en": "G-code terminal" },
+      "category": "control",
+      "priority": "could",
+      "sizes": [{ "id": "large", "w": 4, "h": 2 }],
+      "defaultSize": "large",
+      "dataSources": ["job", "printer"],
+      "options": [
+        { "key": "maxLines", "type": "enum", "values": [50, 100, 200], "default": 100 },
+        { "key": "confirmDangerous", "type": "boolean", "default": true }
+      ],
+      "actions": ["send", "clear", "quickCommand"],
+      "states": ["idle", "sending", "error"],
+      "octoprint": { "rest": ["POST /api/printer/command"] },
+      "notes": "Confirmación para M112, M500, comandos de calibración. Sin secretos en el historial."
+    },
+    {
+      "id": "bed-leveling",
+      "name": { "es": "Nivelación de cama", "en": "Bed leveling" },
+      "category": "maintenance",
+      "priority": "must",
+      "sizes": [
+        { "id": "large", "w": 4, "h": 3 },
+        { "id": "compact", "w": 2, "h": 2 }
+      ],
+      "defaultSize": "large",
+      "dataSources": ["settings", "printerProfiles", "printer"],
+      "options": [
+        { "key": "rounds", "type": "enum", "values": [1, 2], "default": 2 },
+        { "key": "usePluginSettings", "type": "boolean", "default": true },
+        { "key": "showPreviewGcode", "type": "boolean", "default": true }
+      ],
+      "actions": ["start", "next", "finish", "stop", "emergencyStop"],
+      "states": ["blocked-not-connected", "blocked-printing", "ready", "running", "finished", "error"],
+      "octoprint": {
+        "rest": ["GET /api/settings", "GET /api/printerprofiles", "POST /api/printer/command"],
+        "plugin": "bedlevelingwizard"
+      },
+      "notes": "Salvaguardas obligatorias: volumen, estado operativo, confirmación, E-stop visible. Implementación independiente; no copiar código AGPL."
+    },
+    {
+      "id": "plugin-frame",
+      "name": { "es": "Acceso a plugin", "en": "Plugin shortcut" },
+      "category": "integration",
+      "priority": "should",
+      "sizes": [
+        { "id": "tile", "w": 2, "h": 1 },
+        { "id": "small", "w": 1, "h": 1 }
+      ],
+      "defaultSize": "tile",
+      "dataSources": ["config"],
+      "options": [
+        { "key": "label", "type": "string", "default": "OctoPrint" },
+        { "key": "url", "type": "string", "default": "/" },
+        { "key": "icon", "type": "string", "default": "octoprint" }
+      ],
+      "actions": ["openPlugin"],
+      "states": ["configured", "unconfigured"],
+      "octoprint": { "web": ["/"] },
+      "notes": "Abre PluginActivity. Nunca inyecta credenciales en la URL."
+    },
+    {
+      "id": "connection",
+      "name": { "es": "Conexión", "en": "Connection" },
+      "category": "status",
+      "priority": "should",
+      "sizes": [{ "id": "tile", "w": 2, "h": 1 }],
+      "defaultSize": "tile",
+      "dataSources": ["connection", "printer"],
+      "options": [
+        { "key": "showIp", "type": "boolean", "default": false },
+        { "key": "showVersion", "type": "boolean", "default": true }
+      ],
+      "actions": ["connect", "disconnect"],
+      "states": ["connected", "disconnected", "server-offline", "auth-error"],
+      "octoprint": { "rest": ["GET /api/connection", "POST /api/connection"] },
+      "notes": "Conectar/desconectar solo con permiso CONNECTION y sin impresión activa."
+    },
+    {
+      "id": "quick-actions",
+      "name": { "es": "Acciones rápidas", "en": "Quick actions" },
+      "category": "control",
+      "priority": "could",
+      "sizes": [{ "id": "wide", "w": 4, "h": 1 }],
+      "defaultSize": "wide",
+      "dataSources": ["printer"],
+      "options": [
+        { "key": "actions", "type": "list", "default": ["preheat-pla", "home-xy", "motors-off"] }
+      ],
+      "actions": ["preheatPla", "preheatPetg", "homeXy", "motorsOff"],
+      "states": ["enabled", "disabled-printing"],
+      "octoprint": { "rest": ["POST /api/printer/tool", "POST /api/printer/bed", "POST /api/printer/printhead", "POST /api/printer/command"] },
+      "notes": "Toda acción con confirmación si mueve ejes o calienta."
+    },
+    {
+      "id": "battery",
+      "name": { "es": "Batería", "en": "Battery" },
+      "category": "system",
+      "priority": "must",
+      "sizes": [
+        { "id": "tile", "w": 2, "h": 1 },
+        { "id": "small", "w": 1, "h": 1 }
+      ],
+      "defaultSize": "tile",
+      "dataSources": ["battery", "batteryGuard"],
+      "options": [
+        { "key": "showTemperature", "type": "boolean", "default": true },
+        { "key": "showPlugState", "type": "boolean", "default": true }
+      ],
+      "actions": ["forceChargeOn", "forceChargeOff", "openBatterySettings"],
+      "states": ["charging", "paused", "discharging", "error", "disabled"],
+      "octoprint": { "rest": [] },
+      "notes": "Lee BatteryManager; el control depende del backend (enchufe/root/Shizuku). Forzar apagado exige confirmación y nunca por debajo del umbral de reanudación."
+    }
+  ]
+}

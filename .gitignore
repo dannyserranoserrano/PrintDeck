@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Web dashboard
+node_modules/
+dist/
+
+# IDE / sistema
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs y configuración local
+*.log
+secrets.properties

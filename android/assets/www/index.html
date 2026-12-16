@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PrintDeck</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span id="brand">PrintDeck</span>
+  <span id="conn" class="badge">—</span>
+  <span id="clock">--:--</span>
+</header>
+
+<main>
+  <section id="page-status" class="page active">
+    <div class="card hero">
+      <div class="row"><b id="st-state" class="state">Sin configurar</b><span id="st-sub" class="muted">Ajustes → servidor</span></div>
+      <div id="st-file" class="file">—</div>
+      <div class="bar"><div id="st-bar"></div></div>
+      <div class="row three">
+        <div><b id="st-pct">--</b><small>hecho</small></div>
+        <div><b id="st-left">--</b><small>restante</small></div>
+        <div><b id="st-eta">--</b><small>fin</small></div>
+      </div>
+    </div>
+
+    <div class="card temps">
+      <div class="temp"><span>Boquilla</span><b id="t-tool0">--</b><small id="t-tool0-t">--</small></div>
+      <div class="temp"><span>Cama</span><b id="t-bed">--</b><small id="t-bed-t">--</small></div>
+      <div class="temp"><span>Cámara</span><b id="t-chamber">--</b><small id="t-chamber-t">--</small></div>
+    </div>
+
+    <div class="card controls">
+      <button id="btn-pause">Pausar</button>
+      <button id="btn-cancel" class="danger">Cancelar</button>
+      <button id="btn-connect" class="ghost hidden">Conectar impresora</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><span>Batería</span><b id="bat-level">--</b></div>
+      <div class="muted" id="bat-detail">--</div>
+      <div class="muted small" id="bat-guard">Cuidado de batería desactivado</div>
+    </div>
+  </section>
+
+  <section id="page-camera" class="page">
+    <div class="card camwrap"><img id="cam" alt="Cámara"></div>
+    <div class="card controls"><button id="cam-reload" class="ghost">Recargar cámara</button></div>
+  </section>
+
+  <section id="page-level" class="page">
+    <div class="card">
+      <div class="row"><b>Nivelación de cama</b><span id="lvl-step" class="badge">—</span></div>
+      <div id="lvl-msg" class="muted">Cargando datos de la impresora…</div>
+      <div class="bed" id="lvl-bed">
+        <div class="corner tl">D</div><div class="corner tr">B</div>
+        <div class="corner bl">A</div><div class="corner br">C</div>
+        <div class="dot" id="lvl-dot"></div>
+      </div>
+      <div class="row three">
+        <div><b id="lvl-x">--</b><small>X</small></div>
+        <div><b id="lvl-y">--</b><small>Y</small></div>
+        <div><b id="lvl-total">--</b><small>paso</small></div>
+      </div>
+      <div class="controls">
+        <button id="lvl-start" class="primary">Iniciar</button>
+        <button id="lvl-next" class="hidden">Siguiente</button>
+        <button id="lvl-finish" class="hidden">Terminar</button>
+        <button id="lvl-stop" class="ghost">Detener</button>
+        <button id="lvl-estop" class="danger">E-stop</button>
+      </div>
+    </div>
+    <details class="card">
+      <summary>Ajustes de nivelación</summary>
+      <div class="form">
+        <label>Offset XY <input id="lvl-offsetxy" type="number" step="1"></label>
+        <label>Z sonda <input id="lvl-offsetz" type="number" step="0.05"></label>
+        <label>Z seguro <input id="lvl-travel" type="number" step="1"></label>
+        <label>Vel. XY (mm/s) <input id="lvl-speedy" type="number" step="5"></label>
+        <label>Vel. Z (mm/s) <input id="lvl-speedz" type="number" step="1"></label>
+        <label>Rondas <input id="lvl-rounds" type="number" min="1" max="3"></label>
+      </div>
+      <div class="muted small" id="lvl-source">Origen: valores locales</div>
+    </details>
+  </section>
+
+  <section id="page-files" class="page">
+    <div class="card">
+      <div class="row"><b>Ficheros</b><button id="files-refresh" class="mini">Recargar</button></div>
+      <div id="files-list" class="list">Cargando…</div>
+    </div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <div class="card">
+      <b>Servidor OctoPrint</b>
+      <div class="form">
+        <label>URL <input id="cfg-server" placeholder="http://192.168.1.137" autocapitalize="off" autocorrect="off"></label>
+        <label>API key <input id="cfg-key" type="password" placeholder="(guardada)"></label>
+        <label>Cámara URL <input id="cfg-camera" autocapitalize="off" autocorrect="off" placeholder="http://…/webcam/?action=stream"></label>
+        <label>Refresco
+          <select id="cfg-poll">
+            <option value="2000">2 s</option>
+            <option value="3000">3 s</option>
+            <option value="5000">5 s</option>
+            <option value="10000">10 s</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <button id="cfg-test" class="ghost">Probar</button>
+        <button id="cfg-save" class="primary">Guardar</button>
+      </div>
+      <div id="cfg-result" class="muted small"></div>
+    </div>
+
+    <div class="card">
+      <b>Pantallas visibles</b>
+      <div class="checks" id="cfg-tabs"></div>
+    </div>
+
+    <div class="card">
+      <b>Pantalla</b>
+      <div class="form">
+        <label>Brillo <input id="cfg-brightness" type="range" min="5" max="100"></label>
+        <label class="check"><input id="cfg-awake" type="checkbox"> Mantener pantalla encendida</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>Cuidado de batería</b>
+      <div class="muted small">Android no puede cortar la carga sin root. Para automatizar 90/20 se necesita un enchufe inteligente local; la app lo controla por HTTP. Fail-safe: si falla, se deja cargando.</div>
+      <div class="form">
+        <label class="check"><input id="cfg-bat-en" type="checkbox"> Activar cuidado de batería</label>
+        <label>Parar al (%) <input id="cfg-stop" type="number" min="40" max="100"></label>
+        <label>Reanudar al (%) <input id="cfg-resume" type="number" min="5" max="80"></label>
+        <label>URL encender enchufe <input id="cfg-plug-on" autocapitalize="off" autocorrect="off" placeholder="http://192.168.1.50/cm?cmnd=Power%20On"></label>
+        <label>URL apagar enchufe <input id="cfg-plug-off" autocapitalize="off" autocorrect="off" placeholder="http://192.168.1.50/cm?cmnd=Power%20Off"></label>
+      </div>
+      <div id="cfg-bat-status" class="muted small"></div>
+    </div>
+
+    <div class="card"><span class="muted small" id="cfg-version">PrintDeck</span></div>
+  </section>
+</main>
+
+<nav id="tabs"></nav>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

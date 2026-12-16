@@ -1,0 +1,26 @@
+{
+  "temperature": {
+    "tool0": { "actual": 210.3, "target": 210.0, "offset": 0 },
+    "bed": { "actual": 59.8, "target": 60.0, "offset": 0 },
+    "chamber": { "actual": 31.2, "target": 0.0 }
+  },
+  "sd": { "ready": false },
+  "state": {
+    "text": "Printing",
+    "flags": {
+      "operational": true,
+      "printing": true,
+      "paused": false,
+      "cancelling": false,
+      "pausing": false,
+      "resuming": false,
+      "finishing": false,
+      "closedOrError": false,
+      "error": false,
+      "ready": true,
+      "sdReady": false
+    }
+  },
+  "currentZ": 12.4,
+  "offsets": {}
+}

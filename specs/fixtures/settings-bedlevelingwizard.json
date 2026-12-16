@@ -1,0 +1,23 @@
+{
+  "plugins": {
+    "bedlevelingwizard": {
+      "speed_xy": 80,
+      "speed_z_probe": 20,
+      "offset_xy": 10,
+      "offset_z": 0.1,
+      "offset_z_travel": 10,
+      "use_custom_points": false,
+      "custom_points": [],
+      "start_gcode": "G28",
+      "end_gcode": "G28 X0 Y0"
+    }
+  },
+  "webcam": {
+    "streamUrl": "/webcam/?action=stream",
+    "snapshotUrl": "/webcam/?action=snapshot",
+    "flipH": false,
+    "flipV": false,
+    "rotate90": false,
+    "streamRatio": "16:9"
+  }
+}

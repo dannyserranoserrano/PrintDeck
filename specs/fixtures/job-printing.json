@@ -1,0 +1,28 @@
+{
+  "job": {
+    "file": {
+      "name": "calibration_cube.gcode",
+      "path": "calibration_cube.gcode",
+      "display": "calibration_cube.gcode",
+      "origin": "local",
+      "size": 1468987,
+      "date": 1378847754
+    },
+    "estimatedPrintTime": 8811,
+    "averagePrintTime": { "_default": 8300 },
+    "lastPrintTime": { "_default": 8100 },
+    "filament": {
+      "tool0": { "length": 810.5, "volume": 5.36 }
+    },
+    "user": "maker"
+  },
+  "progress": {
+    "completion": 22.98,
+    "filepos": 337942,
+    "printTime": 276,
+    "printTimeLeft": 912,
+    "printTimeLeftOrigin": "linear"
+  },
+  "state": "Printing",
+  "error": null
+}

@@ -1,0 +1,29 @@
+id,epica,historia,prioridad,estimacion_h,criterios_aceptacion,dependencias,fase
+PD-001,F0 Descubrimiento,"Auditar el movil objetivo (Android, WebView, RAM, bateria, pantalla, Wi-Fi)",Must,2,"Ficha con version de Android | version de WebView | RAM | estado de bateria | decision go/no-go",,F0
+PD-002,F0 Descubrimiento,Quick win con TouchUI y navegador kiosco,Must,2,"TouchUI instalado | UI usable 1 h en el movil | fotos y notas de usabilidad | decision de continuar o pivotar",PD-001,F0
+PD-003,F0 Descubrimiento,Spike de WebView con login de OctoPrint y acceso a Bed Leveling Wizard,Must,2,"Login manual funciona | se llega a la pestana del plugin | se documenta fallback si no",PD-001,F0
+PD-004,F1 MVP,"Esqueleto Android (Gradle, minSdk 21, WebViewAssetLoader, navegacion)",Must,5,"Compila | arranca en API 21 | carga assets locales | sin permisos innecesarios",PD-001,F1
+PD-005,F1 MVP,Puente JS-Kotlin con whitelist,Must,5,"request/getBootstrap/log | path fuera de /api rechazado | tests de validacion | clave no accesible desde JS",PD-004,F1
+PD-006,F1 MVP,"Cliente OctoPrint (OkHttp, modelos, errores)",Must,7,"GET job/printer/version | mapea 401/403/409/5xx/timeout | contract tests con fixtures",PD-004,F1
+PD-007,F1 MVP,"Configuracion y onboarding (perfil, clave cifrada, test)",Must,7,"URL+clave+probar+guardar | clave en SecretStore | validacion de URL | test de conexion distingue errores","PD-005,PD-006",F1
+PD-008,F1 MVP,Polling y StateStore con backoff,Must,5,"2s activo/5s idle | pausa con pantalla apagada | backoff 2-30s | ultimo estado no se pierde",PD-006,F1
+PD-009,F1 MVP,Dashboard base y rejilla 4x6,Must,4,"Render de pagina | reflow horizontal | tema oscuro | sin innerHTML con datos",PD-004,F1
+PD-010,F1 MVP,"Widgets Must (estado, progreso/ETA, temperaturas, controles)",Must,7,"Cada widget con datos completos/parciales/nulos | estados visuales | tests JS","PD-008,PD-009",F1
+PD-011,F1 MVP,Control de impresion con confirmaciones,Must,4,"Pausa/reanuda | cancelar con dialogo | restart si pausada | feedback y refresco",PD-010,F1
+PD-012,F1 MVP,Camara snapshot via puente,Must,3,"Config de URL | snapshot 1 fps | estados loading/error | sin mixed content",PD-007,F1
+PD-013,F1 MVP,Modo OctoPrint/plugins en WebView aislada,Must,4,"Abre UI | login manual | boton volver | sin puente JS en esa WebView",PD-004,F1
+PD-014,F1 MVP,"Kiosco basico (wake, inmersivo, orientacion, brillo)",Must,3,"Pantalla no se apaga | barras ocultas | rotacion fija | brillo ajustable",PD-004,F1
+PD-015,F2 Avanzado,Nivelacion de cama nativa,Must,12,"Puntos A/B/C/D correctos | custom_box | 8 pasos | start/end G-code | E-stop | bloqueo si imprimiendo | verificacion en seco","PD-006,PD-010",F2
+PD-016,F2 Avanzado,"Editor de layout (paginas y widgets)",Must,8,"Anadir/quitar/mover/redimensionar | persistencia | validacion de solapes | plantillas",PD-009,F2
+PD-017,F2 Avanzado,"Widgets Should (ficheros, grafica, trabajo, consola, conexion)",Should,8,"Ficheros lista/selecciona/imprime | grafica canvas | consola con confirmacion | tests",PD-010,F2
+PD-018,F2 Avanzado,Application Keys (probe/request/auth/polling),Should,5,"Flujo completo | fallback a clave manual | clave guardada cifrada | cancelacion limpia",PD-007,F2
+PD-019,F2 Avanzado,Export/import de configuracion y migraciones,Should,3,"Export sin secretos | import valida esquema | migracion v1-v2 testeada",PD-007,F2
+PD-020,F2 Avanzado,Modo noche y brillo automatico,Should,2,"Horario configurable | atenuacion | toque sube brillo temporal",PD-014,F2
+PD-021,F2 Avanzado,Internacionalizacion es/en,Should,3,"Todas las cadenas externas | tests de claves | cambio sin reinicio",PD-009,F2
+PD-022,F3 Calidad,Soak test 72 h,Must,4,"72 h sin crash | sin fugas de memoria | reconexion tras cortes | log limpio","PD-011,PD-015",F3
+PD-023,F3 Calidad,Matriz de dispositivos y compatibilidad,Must,6,"3 combinaciones Android/WebView | informe | bugs S0/S1 corregidos",PD-022,F3
+PD-024,F3 Calidad,Revision de seguridad,Must,4,"Checklist doc 09 completo | sin secretos en logs/backups | componentes exportados revisados","PD-013,PD-018",F3
+PD-025,F3 Calidad,"Release 1.0 (APK firmada, changelog, tag)",Must,3,"APK < 10 MB | firmada | changelog | hash publicado | instalacion limpia verificada","PD-023,PD-024",F3
+PD-026,F4 Extras,SockJS/WebSocket en lugar de polling,Could,12,"Auth de socket | mensajes current/history | fallback a polling | reconexion",PD-008,F4
+PD-027,F4 Extras,"Plugin opcional octoprint_printdeck (manifiesto de capacidades)",Could,16,"Endpoint de manifiesto | datos enriquecidos | instalable y desinstalable | documentado",PD-017,F4
+PD-028,F2 Avanzado,"BatteryGuard (histeresis configurable, backend enchufe/root, avisos y fail-safe)",Must,10,"Umbrales 90/20 configurables | debounce y dwell | fail-safe deja carga ON | aviso a nivel critico | tests con reloj y bateria simulados | widget nivel/temp/estado",PD-014,F2
