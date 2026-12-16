@@ -41,6 +41,10 @@ public class OctoClient {
         return request("POST", path, body);
     }
 
+    public JSONObject delete(String path) throws Exception {
+        return request("DELETE", path, null);
+    }
+
     public JSONObject request(String method, String path, JSONObject body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + path).openConnection();
         c.setConnectTimeout(CONNECT_TIMEOUT);

@@ -96,6 +96,7 @@ public class OctoBridge {
         if ("gcode".equals(op)) return gcode(p);
         if ("files".equals(op)) return files();
         if ("fileCommand".equals(op)) return fileCommand(p);
+        if ("fileDelete".equals(op)) return fileDelete(p);
         if ("profile".equals(op)) return simpleGet("/api/printerprofiles");
         if ("settings".equals(op)) return settings();
         if ("plug".equals(op)) return plug(p);
@@ -295,8 +296,18 @@ public class OctoBridge {
         return out;
     }
 
-    private static String encodePath(String path) throws Exception {
-        String[] parts = path.split("/");
+    private JSONObject fileDelete(JSONObject p) throws Exception {
+        String origin = p.optString("origin", "local");
+        if (!"local".equals(origin) && !"sdcard".equals(origin)) return err("Origen no permitido", "policy");
+        String path = p.optString("path", "");
+        if (path.length() == 0) return err("Falta el fichero", "config");
+        JSONObject r = requireClient().delete("/api/files/" + origin + "/" + encodePath(path));
+        JSONObject out = new JSONObject(r.toString());
+        out.put("ok", r.optInt("status") >= 200 && r.optInt("status") < 300);
+        return out;
+    }
+
+    private static String encodePath(String path) throws Exception {        String[] parts = path.split("/");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) sb.append('/');

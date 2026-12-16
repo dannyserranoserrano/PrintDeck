@@ -204,6 +204,8 @@ function bindUI() {
     });
   };
   $('#cam-reload').onclick = function () { loadCamera(true); };
+  $('#cam').onclick = function () { $('.camwrap').classList.toggle('fullscreen'); };
+  $('#cfg-reload').onclick = function () { location.reload(); };
   $('#files-refresh').onclick = loadFiles;
   $('#cfg-save').onclick = saveSettings;
   $('#cfg-test').onclick = testConnection;
@@ -296,7 +298,8 @@ function loadFiles() {
       html += '<div class="frow"><div class="fname">' + esc(f.display || f.name) +
         '<small>' + fmtSize(f.size) + ' · ' + esc(f.origin) + '</small></div>' +
         '<button data-sel="' + esc(key) + '" class="mini">Seleccionar</button>' +
-        '<button data-print="' + esc(key) + '" class="mini primary">Imprimir</button></div>';
+        '<button data-print="' + esc(key) + '" class="mini primary">Imprimir</button>' +
+        '<button data-del="' + esc(key) + '" class="mini danger">Borrar</button></div>';
     });
     list.innerHTML = html;
   });
@@ -305,9 +308,18 @@ function onFilesClick(e) {
   var b = e.target;
   while (b && b.tagName !== 'BUTTON') b = b.parentNode;
   if (!b) return;
-  var key = b.getAttribute('data-sel') || b.getAttribute('data-print');
+  var key = b.getAttribute('data-sel') || b.getAttribute('data-print') || b.getAttribute('data-del');
   if (!key) return;
   var parts = key.split('|');
+  var doDelete = b.getAttribute('data-del') !== null;
+  if (doDelete) {
+    if (!confirm('¿Borrar ' + parts[1] + '?')) return;
+    native('fileDelete', { origin: parts[0], path: parts[1] }).then(function (r) {
+      toast(r.ok ? 'Fichero borrado' : 'Error: ' + (r.error || r.status));
+      loadFiles();
+    });
+    return;
+  }
   var doPrint = b.getAttribute('data-print') !== null;
   if (doPrint && !confirm('¿Iniciar la impresión de ' + parts[1] + '?')) return;
   native('fileCommand', { origin: parts[0], path: parts[1], print: doPrint }).then(function (r) {
