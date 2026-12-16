@@ -47,10 +47,10 @@ Si la documentación y el código discrepan, **para y pregunta**; no elijas en s
 
 | Capa | Tecnología |
 |---|---|
-| Lenguaje | Kotlin 2.x |
-| Android | minSdk 21, compile/target 35, AGP 8.x, JDK 17 |
-| UI nativa | XML + AppCompat + WebView (AndroidX) |
-| Red | OkHttp 4.12 + kotlinx.serialization |
+| Lenguaje | Java 8 en el MVP actual; Kotlin 2.x es el objetivo a futuro |
+| Android | minSdk 21, compile/target 35, JDK 17, build manual con `android/build.sh` |
+| UI nativa | WebView + vistas de framework (sin AndroidX en el MVP) |
+| Red | `HttpURLConnection` + `org.json` en el MVP; OkHttp/serialization es el objetivo |
 | Async | Kotlin Coroutines |
 | Web dashboard | HTML + CSS + JS vanilla, empaquetado con esbuild |
 | Tests | JUnit5, MockWebServer, Robolectric, Playwright, axe-core |
@@ -88,7 +88,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 cd android/app/src/main/assets/www && npm ci && npm run build
 ```
 
-No inventes comandos si los ficheros Gradle/package.json no existen aún: créalos antes.
+El MVP actual se compila sin Gradle: `cd android && ANDROID_HOME=$HOME/android-sdk ./build.sh` (javac + d8 + aapt2 + apksigner). Instalar con `adb install -r android/build/PrintDeck.apk`. No inventes comandos si los ficheros Gradle/package.json no existen aún: créalos antes o usa el build manual.
 
 ## 8. Convenciones de código
 
