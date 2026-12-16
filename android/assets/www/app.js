@@ -12,6 +12,7 @@ var lastGuard = 0;
 var guardState = localStorage.getItem('guardState') || '';
 var TABS = [
   { id: 'status', label: 'Estado' },
+  { id: 'control', label: 'Control' },
   { id: 'camera', label: 'Cámara' },
   { id: 'level', label: 'Nivelar' },
   { id: 'files', label: 'Ficheros' },
@@ -97,8 +98,9 @@ function poll() {
   inFlight = true;
   native('state').then(function (s) {
     inFlight = false;
-    if (s.ok) { snap = s; renderStatus(); renderBattery(); if (currentPage === 'level') renderLeveling(); }
+    if (s.ok) { snap = s; renderStatus(); renderBattery(); pushTempHistory(); drawTempChart(); checkNotifications(); if (currentPage === 'level') renderLeveling(); if (currentPage === 'control') renderControl(); }
     else setConn('err', 'Sin conexión');
+    handleOffline();
   });
 }
 
@@ -218,6 +220,7 @@ function bindUI() {
     if (b && b.getAttribute('data-page')) showPage(b.getAttribute('data-page'));
   };
   $('#files-list').onclick = onFilesClick;
+  bindControl();
 }
 
 function applyTabs() {
@@ -239,6 +242,7 @@ function showPage(id) {
   currentPage = id;
   $$('.page').forEach(function (p) { p.classList.toggle('active', p.id === 'page-' + id); });
   $$('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-page') === id); });
+  if (id === 'control') renderControl();
   if (id === 'camera') loadCamera(false); else stopCamera();
   if (id === 'level') loadLeveling();
   if (id === 'files') loadFiles();
@@ -553,3 +557,163 @@ function emergencyStop() {
   if (!confirm('Última confirmación: la impresora puede necesitar reconexión. ¿Enviar M112?')) return;
   sendGcode(['M112']);
 }
+
+/* ---------------- control manual ---------------- */
+function printerBusy() {
+  var f = (snap && snap.printer && snap.printer.state && snap.printer.state.flags) || {};
+  return !!(f.printing || f.paused);
+}
+function canControl() { return !!(snap && snap.printerConnected) && !printerBusy(); }
+function renderControl() {
+  var f = (snap && snap.printer && snap.printer.state && snap.printer.state.flags) || {};
+  setText('ctl-state', !snap || !snap.printerConnected ? 'Sin impresora' :
+    f.printing ? 'Imprimiendo: bloqueado' : f.paused ? 'Pausada: bloqueado' : 'Lista');
+}
+function jog(axis, dir) {
+  if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
+  var step = parseInt($('#jog-step').value, 10) || 10;
+  var body = { command: 'jog', absolute: true };
+  body[axis] = dir * step;
+  native('post', { path: '/api/printer/printhead', body: body }).then(function (r) {
+    if (!r.ok) toast('Error: ' + (r.error || r.status));
+  });
+}
+function conLine(text, cls) {
+  var log = $('#con-log');
+  if (!log) return;
+  var d = document.createElement('div');
+  d.className = 'cline ' + (cls || '');
+  d.textContent = text;
+  log.appendChild(d);
+  while (log.children.length > 100) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+function sendConsole(cmd) {
+  cmd = (cmd || '').trim();
+  if (!cmd) return;
+  if (cmd.indexOf('M112') === 0 && !confirm('¿Enviar parada de emergencia M112?')) return;
+  conLine('> ' + cmd, 'sent');
+  sendGcode([cmd]).then(function (r) {
+    conLine(r.ok ? 'OK' : 'Error ' + (r.error || r.status), r.ok ? 'ok' : 'err');
+  });
+}
+function onControlClick(e) {
+  var b = e.target;
+  while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+  if (!b) return;
+  var j = b.getAttribute('data-jog');
+  if (j) { var p = j.split(','); jog(p[0], p[1] === '+' ? 1 : -1); return; }
+  var pre = b.getAttribute('data-preheat');
+  if (pre) {
+    var t = pre === 'petg' ? [240, 80] : [200, 60];
+    sendGcode(['M104 S' + t[0], 'M140 S' + t[1]]);
+    toast('Precalentando ' + pre.toUpperCase());
+    return;
+  }
+  var fan = b.getAttribute('data-fan');
+  if (fan !== null) { sendGcode([fan === '0' ? 'M107' : 'M106 S' + fan]); return; }
+  var cmd = b.getAttribute('data-cmd');
+  if (cmd) sendConsole(cmd);
+}
+function bindControl() {
+  $('#page-control').onclick = onControlClick;
+  $('#jog-home').onclick = function () {
+    if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
+    if (confirm('¿Hacer home de X e Y?')) sendGcode(['G28 X Y']);
+  };
+  $('#jog-motors').onclick = function () {
+    if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
+    if (confirm('¿Desactivar motores? La impresora dejará de mantener posición.')) sendGcode(['M84']);
+  };
+  $('#ctl-off').onclick = function () { sendGcode(['M104 S0', 'M140 S0']); };
+  $('#ext-in').onclick = function () {
+    if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
+    native('post', { path: '/api/printer/tool', body: { command: 'extrude', amount: 10, speed: 300 } }).then(function (r) { if (!r.ok) toast('Error: ' + (r.error || r.status)); });
+  };
+  $('#ext-out').onclick = function () {
+    if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
+    native('post', { path: '/api/printer/tool', body: { command: 'extrude', amount: -10, speed: 300 } }).then(function (r) { if (!r.ok) toast('Error: ' + (r.error || r.status)); });
+  };
+  $('#con-send').onclick = function () { sendConsole($('#con-input').value); $('#con-input').value = ''; };
+  $('#con-input').onkeydown = function (e) { if (e.keyCode === 13) { sendConsole(this.value); this.value = ''; } };
+  $('#con-clear').onclick = function () { $('#con-log').innerHTML = ''; };
+}
+
+/* ---------------- gráfica térmica ---------------- */
+var hist = [];
+function pushTempHistory() {
+  if (!snap || !snap.printer || !snap.printer.temperature) return;
+  var t = snap.printer.temperature;
+  hist.push({
+    tool: num(t.tool0 && t.tool0.actual, 0), toolT: num(t.tool0 && t.tool0.target, 0),
+    bed: num(t.bed && t.bed.actual, 0), bedT: num(t.bed && t.bed.target, 0)
+  });
+  if (hist.length > 120) hist.shift();
+}
+function drawTempChart() {
+  var c = $('#tempchart');
+  if (!c) return;
+  var w = c.clientWidth || 320, h = 120;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  var ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#21262d'; ctx.fillStyle = '#8b949e'; ctx.font = '10px sans-serif';
+  var max = 120;
+  hist.forEach(function (p) { max = Math.max(max, p.toolT + 10, p.tool + 10); });
+  for (var g = 0; g <= 4; g++) {
+    var y = h - (h - 10) * g / 4 - 5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.fillText(Math.round(max * g / 4) + '°', 2, y - 2);
+  }
+  function line(key, color) {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+    hist.forEach(function (p, i) {
+      var x = hist.length > 1 ? i * (w / (hist.length - 1)) : 0;
+      var y = h - 5 - (h - 10) * Math.min(1, p[key] / max);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  line('tool', '#f85149'); line('bed', '#58a6ff');
+  line('toolT', '#7d2027'); line('bedT', '#1f4d7a');
+}
+
+/* ---------------- avisos y offline ---------------- */
+var lastNotifState = '';
+function checkNotifications() {
+  if (!snap || !snap.printer) return;
+  var st = (snap.printer.state && snap.printer.state.text) || '';
+  var f = (snap.printer.state && snap.printer.state.flags) || {};
+  var key = st + (f.error ? '!' : '');
+  if (lastNotifState && key !== lastNotifState) {
+    if ((lastNotifState === 'Printing' || lastNotifState === 'Paused') && st === 'Operational') {
+      native('notify', { title: 'Impresión terminada', text: 'La impresora ha terminado el trabajo.' });
+      native('ui', { vibrate: 200 });
+    }
+    if (f.error) {
+      native('notify', { title: 'Error de impresora', text: st });
+      native('ui', { vibrate: 200 });
+    }
+  }
+  lastNotifState = key;
+}
+var offlineSince = 0, dimmed = false;
+function handleOffline() {
+  var online = snap && snap.serverStatus === 200;
+  if (online) {
+    offlineSince = 0;
+    if (dimmed) { native('ui', { brightness: cfg.brightness || 0.7 }); dimmed = false; }
+    return;
+  }
+  if (!offlineSince) offlineSince = Date.now();
+  if (!dimmed && Date.now() - offlineSince > 120000) {
+    native('ui', { brightness: 0.08 });
+    dimmed = true;
+    native('notify', { title: 'PrintDeck', text: 'OctoPrint no responde. Pantalla atenuada.' });
+  }
+}
+document.addEventListener('click', function () {
+  if (!dimmed) return;
+  native('ui', { brightness: cfg.brightness || 0.7 });
+});
+setInterval(function () { if (dimmed) native('ui', { brightness: 0.08 }); }, 30000);

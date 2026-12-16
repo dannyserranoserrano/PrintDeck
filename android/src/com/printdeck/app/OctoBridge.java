@@ -1,11 +1,15 @@
 package com.printdeck.app;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Vibrator;
@@ -95,6 +99,7 @@ public class OctoBridge {
         if ("profile".equals(op)) return simpleGet("/api/printerprofiles");
         if ("settings".equals(op)) return settings();
         if ("plug".equals(op)) return plug(p);
+        if ("notify".equals(op)) return notifyUser(p);
         if ("ui".equals(op)) return ui(p);
         return err("Operacion desconocida: " + op, "unknown");
     }
@@ -398,6 +403,24 @@ public class OctoBridge {
             case BatteryManager.BATTERY_HEALTH_COLD: return "cold";
             default: return "unknown";
         }
+    }
+
+    private JSONObject notifyUser(JSONObject p) throws Exception {
+        String title = p.optString("title", "PrintDeck");
+        String text = p.optString("text", "");
+        NotificationManager nm = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel("printdeck", "PrintDeck", NotificationManager.IMPORTANCE_DEFAULT));
+            b = new Notification.Builder(activity, "printdeck");
+        } else {
+            b = new Notification.Builder(activity);
+        }
+        b.setSmallIcon(android.R.drawable.stat_sys_warning).setContentTitle(title).setContentText(text).setAutoCancel(true);
+        nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+        JSONObject o = new JSONObject();
+        o.put("ok", true);
+        return o;
     }
 
     private static JSONObject err(String msg, String kind) {

@@ -32,6 +32,11 @@
       <div class="temp"><span>Cámara</span><b id="t-chamber">--</b><small id="t-chamber-t">--</small></div>
     </div>
 
+    <div class="card">
+      <div class="row"><b>Temperaturas</b><span class="muted small">últimos 10 min</span></div>
+      <canvas id="tempchart" height="120"></canvas>
+    </div>
+
     <div class="card controls">
       <button id="btn-pause">Pausar</button>
       <button id="btn-cancel" class="danger">Cancelar</button>
@@ -42,6 +47,58 @@
       <div class="row"><span>Batería</span><b id="bat-level">--</b></div>
       <div class="muted" id="bat-detail">--</div>
       <div class="muted small" id="bat-guard">Cuidado de batería desactivado</div>
+    </div>
+  </section>
+
+  <section id="page-control" class="page">
+    <div class="card">
+      <div class="row"><b>Control manual</b><span id="ctl-state" class="muted small">--</span></div>
+      <div class="jog">
+        <button data-jog="x,-">X−</button><button data-jog="x,+">X+</button>
+        <button data-jog="y,-">Y−</button><button data-jog="y,+">Y+</button>
+        <button data-jog="z,-">Z−</button><button data-jog="z,+">Z+</button>
+      </div>
+      <div class="row">
+        <select id="jog-step"><option value="1">1 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option></select>
+        <button id="jog-home" class="ghost">Home XY</button>
+        <button id="jog-motors" class="ghost">Motores off</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>Temperaturas</b>
+      <div class="form">
+        <label>Boquilla (°C) <input id="ctl-tool" type="number" value="200"></label>
+        <label>Cama (°C) <input id="ctl-bed" type="number" value="60"></label>
+      </div>
+      <div class="controls">
+        <button data-preheat="pla">PLA 200/60</button>
+        <button data-preheat="petg">PETG 240/80</button>
+        <button id="ctl-off" class="ghost">Apagar heaters</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>Extrusor y ventilador</b>
+      <div class="controls">
+        <button id="ext-in">Extruir 10</button>
+        <button id="ext-out">Retraer 10</button>
+        <button data-fan="0" class="ghost">Fan 0</button>
+        <button data-fan="128" class="ghost">Fan 50</button>
+        <button data-fan="255" class="ghost">Fan 100</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><b>Consola G-code</b><button id="con-clear" class="mini">Limpiar</button></div>
+      <div id="con-log" class="console"></div>
+      <div class="row">
+        <input id="con-input" placeholder="G28" autocapitalize="characters">
+        <button id="con-send" class="mini primary">Enviar</button>
+      </div>
+      <div class="controls">
+        <button class="mini ghost" data-cmd="M105">M105</button>
+        <button class="mini ghost" data-cmd="M115">M115</button>
+        <button class="mini ghost" data-cmd="G28">G28</button>
+        <button class="mini danger" data-cmd="M112">M112</button>
+      </div>
     </div>
   </section>
 
