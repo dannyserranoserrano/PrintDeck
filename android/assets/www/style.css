@@ -118,7 +118,7 @@ select { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-
   border-radius: 8px; padding: 6px; font-family: monospace; font-size: 11px; margin: 6px 0;
 }
 .cline { white-space: pre-wrap; word-break: break-all; }
-.cline.sent { color: #58a6ff; } .cline.ok { color: #56d364; } .cline.err { color: #f85149; }
+.cline.sent { color: #58a6ff; } .cline.ok { color: #56d364; } .cline.err { color: #f85149; } .cline.recv { color: #8b949e; }
 #con-input {
   flex: 1; padding: 8px; background: #0d1117; border: 1px solid #30363d;
   border-radius: 8px; color: #e6edf3; font-size: 14px;

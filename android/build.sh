@@ -17,10 +17,11 @@ rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/apk"
 
 echo "[1/6] javac"
-javac -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$OUT/classes" $(find src -name '*.java')
+LIBS="libs/okhttp-3.14.9.jar:libs/okio-1.17.5.jar"
+javac -source 8 -target 8 -bootclasspath "$PLATFORM" -cp "$LIBS" -d "$OUT/classes" $(find src -name '*.java')
 
 echo "[2/6] d8"
-"$BT/d8" --lib "$PLATFORM" --output "$OUT" $(find "$OUT/classes" -name '*.class')
+"$BT/d8" --lib "$PLATFORM" --output "$OUT" $(find "$OUT/classes" -name '*.class') libs/*.jar
 cp "$OUT/classes.dex" "$OUT/apk/"
 
 echo "[3/6] aapt2 link"

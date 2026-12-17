@@ -8,6 +8,8 @@ var snap = null;
 var currentPage = 'status';
 var pollTimer = null;
 var inFlight = false;
+var wsOk = false;
+var lastPoll = 0;
 var lastGuard = 0;
 var guardState = localStorage.getItem('guardState') || '';
 var TABS = [
@@ -94,6 +96,8 @@ function schedulePoll() {
 }
 
 function poll() {
+  if (wsOk && Date.now() - lastPoll < 30000) return;
+  lastPoll = Date.now();
   if (inFlight) return;
   inFlight = true;
   native('state').then(function (s) {
@@ -111,7 +115,7 @@ function renderStatus() {
   var st = snap.serverStatus || 0;
   if (st === 401 || st === 403) setConn('err', 'Clave');
   else if (st === 0) setConn('err', 'Sin conexión');
-  else if (st === 200) setConn('ok', 'Online');
+  else if (st === 200) setConn('ok', wsOk ? 'Online WS' : 'Online');
   else setConn('warn', 'HTTP ' + st);
 
   var p = snap.printer || {};
@@ -729,3 +733,36 @@ document.addEventListener('click', function () {
   native('ui', { brightness: cfg.brightness || 0.7 });
 });
 setInterval(function () { if (dimmed) native('ui', { brightness: 0.08 }); }, 30000);
+
+/* ---------------- push SockJS ---------------- */
+window.onOctoPush = function (raw) {
+  var p;
+  try { p = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+  if (p.event) { conLine('[evento] ' + (p.event.type || ''), 'recv'); return; }
+  if (!snap) snap = { ok: true, ts: Date.now(), printer: {}, job: {} };
+  snap.ts = Date.now();
+  snap.serverStatus = 200;
+  snap.printer = snap.printer || {};
+  snap.job = snap.job || {};
+  if (p.state) snap.printer.state = p.state;
+  if (p.job) snap.job.job = p.job;
+  if (p.progress) snap.job.progress = p.progress;
+  if (p.state && p.state.text) snap.job.state = p.state.text;
+  if (p.temps && p.temps.length) {
+    var t = p.temps[p.temps.length - 1];
+    snap.printer.temperature = snap.printer.temperature || {};
+    if (t.tool0) snap.printer.temperature.tool0 = t.tool0;
+    if (t.bed) snap.printer.temperature.bed = t.bed;
+    if (t.chamber) snap.printer.temperature.chamber = t.chamber;
+  }
+  renderStatus();
+  pushTempHistory();
+  drawTempChart();
+  checkNotifications();
+  if (currentPage === 'control') renderControl();
+};
+window.onOctoLog = function (line) { conLine(line, 'recv'); };
+window.onOctoStatus = function (ok, detail) {
+  wsOk = !!ok;
+  conLine('[SockJS] ' + (detail || (ok ? 'conectado' : 'desconectado')), ok ? 'ok' : 'err');
+};

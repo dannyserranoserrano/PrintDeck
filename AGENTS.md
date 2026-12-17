@@ -50,7 +50,7 @@ Si la documentación y el código discrepan, **para y pregunta**; no elijas en s
 | Lenguaje | Java 8 en el MVP actual; Kotlin 2.x es el objetivo a futuro |
 | Android | minSdk 21, compile/target 35, JDK 17, build manual con `android/build.sh` |
 | UI nativa | WebView + vistas de framework (sin AndroidX en el MVP) |
-| Red | `HttpURLConnection` + `org.json` en el MVP; OkHttp/serialization es el objetivo |
+| Red | `HttpURLConnection` + `org.json`; OkHttp 3.14 solo para el WebSocket de SockJS |
 | Async | Kotlin Coroutines |
 | Web dashboard | HTML + CSS + JS vanilla, empaquetado con esbuild |
 | Tests | JUnit5, MockWebServer, Robolectric, Playwright, axe-core |

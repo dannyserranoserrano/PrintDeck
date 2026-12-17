@@ -42,6 +42,7 @@ public class OctoBridge {
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private OctoClient client;
+    private OctoSocket octoSocket;
 
     public OctoBridge(Activity a, WebView w) {
         this.activity = a;
@@ -53,6 +54,33 @@ public class OctoBridge {
     private void rebuildClient() {
         String server = prefs.getString("server", "");
         client = server.length() > 0 ? new OctoClient(server, prefs.getString("apiKey", "")) : null;
+        if (octoSocket != null) { octoSocket.stop(); octoSocket = null; }
+        if (client == null) return;
+        octoSocket = new OctoSocket(client, new OctoSocket.Listener() {
+            @Override public void onPush(JSONObject payload) {
+                pushJs("window.onOctoPush(" + JSONObject.quote(payload.toString()) + ")");
+            }
+            @Override public void onLog(String line) {
+                pushJs("window.onOctoLog(" + JSONObject.quote(line) + ")");
+            }
+            @Override public void onStatus(boolean connected, String detail) {
+                pushJs("window.onOctoStatus(" + connected + "," + JSONObject.quote(detail) + ")");
+            }
+        });
+        octoSocket.start();
+    }
+
+    private void pushJs(final String js) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                web.evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    public void destroy() {
+        if (octoSocket != null) { octoSocket.stop(); octoSocket = null; }
+        exec.shutdown();
     }
 
     @JavascriptInterface

@@ -17,6 +17,7 @@ import android.webkit.WebViewClient;
 /** Pantalla única kiosco: WebView local + puente nativo. */
 public class MainActivity extends Activity {
     private WebView web;
+    private OctoBridge bridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,7 +66,8 @@ public class MainActivity extends Activity {
                 return !request.getUrl().toString().startsWith("file:///android_asset/");
             }
         });
-        web.addJavascriptInterface(new OctoBridge(this, web), "Native");
+        bridge = new OctoBridge(this, web);
+        web.addJavascriptInterface(bridge, "Native");
         setContentView(web);
         Log.e("PrintDeck", "cargando index.html");
         web.loadUrl("file:///android_asset/www/index.html");
@@ -102,5 +104,12 @@ public class MainActivity extends Activity {
                         if (!"true".equals(value)) finish();
                     }
                 });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) bridge.destroy();
+        if (web != null) web.destroy();
+        super.onDestroy();
     }
 }
