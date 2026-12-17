@@ -117,7 +117,11 @@ public class OctoSocket {
                     if (p == null) continue;
                     listener.onPush(p);
                     JSONArray logs = p.optJSONArray("logs");
-                    if (logs != null) for (int j = 0; j < logs.length(); j++) listener.onLog(logs.optString(j));
+                    if (logs != null && logs.length() > 0) {
+                        StringBuilder sb = new StringBuilder();
+                        for (int j = 0; j < logs.length(); j++) sb.append(logs.optString(j)).append('\n');
+                        listener.onLog(sb.toString());
+                    }
                 } else if (o.has("event")) {
                     listener.onPush(o);
                 }

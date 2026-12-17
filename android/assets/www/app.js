@@ -776,7 +776,18 @@ window.onOctoPush = function (raw) {
   checkNotifications();
   if (currentPage === 'control') renderControl();
 };
-window.onOctoLog = function (line) { conLine(line, 'recv'); };
+var logQueue = [], logTimer = null;
+window.onOctoLog = function (lines) {
+  if (currentPage !== 'control') return;
+  String(lines).split('\n').forEach(function (l) { if (l) logQueue.push(l); });
+  if (logQueue.length > 100) logQueue.splice(0, logQueue.length - 100);
+  if (logTimer) return;
+  logTimer = setTimeout(function () {
+    logTimer = null;
+    logQueue.forEach(function (l) { conLine(l, 'recv'); });
+    logQueue = [];
+  }, 500);
+};
 window.onOctoStatus = function (ok, detail) {
   wsOk = !!ok;
   conLine('[SockJS] ' + (detail || (ok ? 'conectado' : 'desconectado')), ok ? 'ok' : 'err');
