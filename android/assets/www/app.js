@@ -11,6 +11,7 @@ var inFlight = false;
 var wsOk = false;
 var lastPoll = 0;
 var lastGuard = 0;
+var jogStep = 10;
 var guardState = localStorage.getItem('guardState') || '';
 var TABS = [
   { id: 'status', label: 'Estado' },
@@ -189,6 +190,7 @@ function bindUI() {
   $('#btn-pause').onclick = function () {
     var flags = (snap && snap.printer && snap.printer.state && snap.printer.state.flags) || {};
     var action = flags.paused ? 'resume' : 'pause';
+    if (action === 'pause' && !confirm('¿Pausar la impresión?')) return;
     native('post', { path: '/api/job', body: { command: 'pause', action: action } }).then(function (r) {
       toast(r.ok ? (action === 'pause' ? 'Pausado' : 'Reanudado') : 'Error: ' + (r.error || r.status));
       poll();
@@ -587,9 +589,8 @@ function renderControl() {
 }
 function jog(axis, dir) {
   if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
-  var step = parseInt($('#jog-step').value, 10) || 10;
   var body = { command: 'jog', absolute: true };
-  body[axis] = dir * step;
+  body[axis] = dir * jogStep;
   native('post', { path: '/api/printer/printhead', body: body }).then(function (r) {
     if (!r.ok) toast('Error: ' + (r.error || r.status));
   });
@@ -621,9 +622,9 @@ function onControlClick(e) {
   if (j) { var p = j.split(','); jog(p[0], p[1] === '+' ? 1 : -1); return; }
   var pre = b.getAttribute('data-preheat');
   if (pre) {
-    var t = pre === 'petg' ? [240, 80] : [200, 60];
+    var t = pre === 'petg' ? [240, 80] : pre === 'tpu' ? [225, 50] : [200, 60];
     sendGcode(['M104 S' + t[0], 'M140 S' + t[1]]);
-    toast('Precalentando ' + pre.toUpperCase());
+    toast('Precalentando ' + pre.toUpperCase() + ' ' + t[0] + '/' + t[1]);
     return;
   }
   var fan = b.getAttribute('data-fan');
@@ -642,6 +643,20 @@ function bindControl() {
     if (confirm('¿Desactivar motores? La impresora dejará de mantener posición.')) sendGcode(['M84']);
   };
   $('#ctl-off').onclick = function () { sendGcode(['M104 S0', 'M140 S0']); };
+  $('#ctl-apply').onclick = function () {
+    var t = parseInt($('#ctl-tool').value, 10) || 0;
+    var b = parseInt($('#ctl-bed').value, 10) || 0;
+    if (!confirm('¿Aplicar boquilla ' + t + ' °C y cama ' + b + ' °C?')) return;
+    sendGcode(['M104 S' + t, 'M140 S' + b]);
+    toast('Temperaturas aplicadas');
+  };
+  $('#jog-step').onclick = function (e) {
+    var b = e.target;
+    while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (!b) return;
+    jogStep = parseInt(b.getAttribute('data-step'), 10) || 10;
+    $$('#jog-step button').forEach(function (x) { x.classList.toggle('active', x === b); });
+  };
   $('#ext-in').onclick = function () {
     if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
     native('post', { path: '/api/printer/tool', body: { command: 'extrude', amount: 10, speed: 300 } }).then(function (r) { if (!r.ok) toast('Error: ' + (r.error || r.status)); });

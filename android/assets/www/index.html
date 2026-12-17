@@ -53,15 +53,22 @@
   <section id="page-control" class="page">
     <div class="card">
       <div class="row"><b>Control manual</b><span id="ctl-state" class="muted small">--</span></div>
-      <div class="jog">
-        <button data-jog="x,-">X−</button><button data-jog="x,+">X+</button>
-        <button data-jog="y,-">Y−</button><button data-jog="y,+">Y+</button>
-        <button data-jog="z,-">Z−</button><button data-jog="z,+">Z+</button>
+      <div class="dpad">
+        <button class="pad up" data-jog="y,+" title="Y+">▲</button>
+        <button class="pad left" data-jog="x,-" title="X−">◀</button>
+        <button class="pad center" id="jog-home" title="Home X/Y">⌂</button>
+        <button class="pad right" data-jog="x,+" title="X+">▶</button>
+        <button class="pad down" data-jog="y,-" title="Y−">▼</button>
       </div>
-      <div class="row">
-        <select id="jog-step"><option value="1">1 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option></select>
-        <button id="jog-home" class="ghost">Home XY</button>
+      <div class="zpad">
+        <button class="pad" data-jog="z,+">Z ▲</button>
+        <button class="pad" data-jog="z,-">Z ▼</button>
         <button id="jog-motors" class="ghost">Motores off</button>
+      </div>
+      <div class="seg" id="jog-step">
+        <button data-step="1">1 mm</button>
+        <button data-step="10" class="active">10 mm</button>
+        <button data-step="50">50 mm</button>
       </div>
     </div>
     <div class="card">
@@ -73,6 +80,8 @@
       <div class="controls">
         <button data-preheat="pla">PLA 200/60</button>
         <button data-preheat="petg">PETG 240/80</button>
+        <button data-preheat="tpu">TPU 225/50</button>
+        <button id="ctl-apply" class="ghost">Aplicar</button>
         <button id="ctl-off" class="ghost">Apagar heaters</button>
       </div>
     </div>
