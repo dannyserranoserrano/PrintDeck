@@ -683,7 +683,7 @@ function bindControl() {
   $('#page-gcode').onclick = onControlClick;
   $('#jog-home').onclick = function () {
     if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
-    if (confirm('¿Hacer home de X e Y?')) sendGcode(['G28 X Y']);
+    if (confirm('¿Hacer home de X, Y y Z?')) sendGcode(['G28 X Y Z']);
   };
   $('#jog-motors').onclick = function () {
     if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
