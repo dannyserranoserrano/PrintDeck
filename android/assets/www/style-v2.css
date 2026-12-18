@@ -58,6 +58,7 @@ nav button.active { color: #58a6ff; border-top: 3px solid #58a6ff; }
 .temp.ok b { color: #56d364; }
 .controls { display: flex; gap: 8px; flex-wrap: wrap; }
 button {
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
   flex: 1; min-height: 46px; border-radius: 10px; border: 1px solid #30363d;
   background: #21262d; color: #e6edf3; font-size: 14px; font-weight: 600;
   padding: 8px 10px;

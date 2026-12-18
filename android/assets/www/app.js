@@ -634,10 +634,11 @@ function renderControl() {
 }
 function jog(axis, dir) {
   if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
-  var body = { command: 'jog', absolute: true };
-  body[axis] = dir * jogStep;
-  native('post', { path: '/api/printer/printhead', body: body }).then(function (r) {
-    if (!r.ok) toast('Error: ' + (r.error || r.status));
+  var dist = dir * jogStep;
+  var feed = axis === 'z' ? 300 : 600;
+  var cmd = 'G1 ' + axis.toUpperCase() + dist + ' F' + feed;
+  sendGcode(['G91', cmd, 'G90']).then(function (r) {
+    toast(r.ok ? axis.toUpperCase() + (dist > 0 ? '+' : '') + dist + ' mm' : 'Error: ' + (r.error || r.status));
   });
 }
 function conLine(text, cls) {
