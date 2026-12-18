@@ -18,9 +18,10 @@ var TABS = [
   { id: 'control', label: 'Control' },
   { id: 'camera', label: 'Cámara' },
   { id: 'level', label: 'Nivelar' },
-  { id: 'files', label: 'Ficheros' },
+  { id: 'more', label: 'Más' },
   { id: 'settings', label: 'Ajustes' }
 ];
+var TAB_FOR_PAGE = { files: 'more', gcode: 'more', gpio: 'more', notices: 'more', system: 'more' };
 
 /* ---------------- puente ---------------- */
 function native(op, payload) {
@@ -75,6 +76,7 @@ function setConn(kind, text) { var e = $('#conn'); e.textContent = text; e.class
 /* ---------------- arranque ---------------- */
 document.addEventListener('DOMContentLoaded', function () {
   console.log('PrintDeck UI arrancada');
+  loadNotices();
   bindUI();
   native('config.get').then(function (c) {
     if (!c.ok) { toast(c.error || 'Error de configuración'); return; }
@@ -228,6 +230,33 @@ function bindUI() {
     if (b && b.getAttribute('data-page')) showPage(b.getAttribute('data-page'));
   };
   $('#files-list').onclick = onFilesClick;
+  $('#page-more').onclick = function (e) {
+    var b = e.target;
+    while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (b && b.getAttribute('data-goto')) showPage(b.getAttribute('data-goto'));
+  };
+  $('#gcode-slider').onchange = function () { showLayer(parseInt(this.value, 10) || 0); };
+  $('#gcode-prev').onclick = function () { showLayer(gcode.current - 1); };
+  $('#gcode-next').onclick = function () { showLayer(gcode.current + 1); };
+  $('#gcode-current').onclick = function () {
+    if (snap && snap.printer && snap.printer.currentZ != null) showLayer(nearestLayer(snap.printer.currentZ));
+  };
+  $('#gcode-reload').onclick = function () { loadGcode(true); };
+  $('#gpio-refresh').onclick = loadGpio;
+  $('#sys-refresh').onclick = loadSystem;
+  $('#sys-reload-ui').onclick = function () { location.reload(); };
+  $('#notices-read-all').onclick = function () {
+    notices.forEach(function (n) { n.read = true; });
+    saveNotices(); renderNotices();
+  };
+  $('#notices-clear').onclick = function () {
+    if (!confirm('¿Borrar todos los avisos?')) return;
+    notices = []; saveNotices(); renderNotices();
+  };
+  $('#notices-test').onclick = function () {
+    notifyUser('Aviso de prueba', 'Generado a las ' + new Date().toLocaleTimeString(), 'info');
+    renderNotices();
+  };
   bindControl();
 }
 
@@ -242,22 +271,34 @@ function applyTabs() {
     b.setAttribute('data-page', t.id);
     nav.appendChild(b);
   });
+  updateNoticeBadge();
   showPage(nav.firstChild ? nav.firstChild.getAttribute('data-page') : 'settings');
 }
 
 function showPage(id) {
   if (!$('#page-' + id)) id = 'status';
   currentPage = id;
+  if (gpioTimer && id !== 'gpio') { clearInterval(gpioTimer); gpioTimer = null; }
   $$('.page').forEach(function (p) { p.classList.toggle('active', p.id === 'page-' + id); });
-  $$('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-page') === id); });
+  var activeTab = TAB_FOR_PAGE[id] || id;
+  $$('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-page') === activeTab); });
   if (id === 'control') renderControl();
   if (id === 'camera') loadCamera(false); else stopCamera();
   if (id === 'level') loadLeveling();
   if (id === 'files') loadFiles();
+  if (id === 'gcode') loadGcode(false);
+  if (id === 'gpio') {
+    loadGpio();
+    gpioTimer = setInterval(function () { if (currentPage === 'gpio') loadGpio(); }, 5000);
+  }
+  if (id === 'notices') renderNotices();
+  if (id === 'system') loadSystem();
+  if (id === 'more') updateMore();
   if (id === 'settings') fillSettings();
 }
 
 window.onAndroidBack = function () {
+  if (TAB_FOR_PAGE[currentPage]) { showPage('more'); return true; }
   if (currentPage !== 'status') { showPage('status'); return true; }
   return !confirm('¿Salir de PrintDeck?');
 };
@@ -391,6 +432,7 @@ function saveSettings() {
     cfg = c;
     fillSettings();
     applyTabs();
+    updateNoticeBadge();
     applyDisplay();
     schedulePoll();
     poll();
@@ -718,11 +760,11 @@ function checkNotifications() {
   var key = st + (f.error ? '!' : '');
   if (lastNotifState && key !== lastNotifState) {
     if ((lastNotifState === 'Printing' || lastNotifState === 'Paused') && st === 'Operational') {
-      native('notify', { title: 'Impresión terminada', text: 'La impresora ha terminado el trabajo.' });
+      notifyUser('Impresión terminada', 'La impresora ha terminado el trabajo.', 'ok');
       native('ui', { vibrate: 200 });
     }
     if (f.error) {
-      native('notify', { title: 'Error de impresora', text: st });
+      notifyUser('Error de impresora', st, 'err');
       native('ui', { vibrate: 200 });
     }
   }
@@ -740,7 +782,7 @@ function handleOffline() {
   if (!dimmed && Date.now() - offlineSince > 120000) {
     native('ui', { brightness: 0.08 });
     dimmed = true;
-    native('notify', { title: 'PrintDeck', text: 'OctoPrint no responde. Pantalla atenuada.' });
+    notifyUser('PrintDeck', 'OctoPrint no responde. Pantalla atenuada.', 'warn');
   }
 }
 document.addEventListener('click', function () {
@@ -753,7 +795,14 @@ setInterval(function () { if (dimmed) native('ui', { brightness: 0.08 }); }, 300
 window.onOctoPush = function (raw) {
   var p;
   try { p = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
-  if (p.event) { conLine('[evento] ' + (p.event.type || ''), 'recv'); return; }
+  if (p.event) {
+    var et = p.event.type || '';
+    conLine('[evento] ' + et, 'recv');
+    if (et === 'PrintDone') notifyUser('Impresión terminada', 'Trabajo completado', 'ok');
+    else if (et === 'PrintFailed') notifyUser('Impresión fallida', 'Revisa la impresora', 'err');
+    else if (et === 'Error') notifyUser('Error de OctoPrint', 'Revisa la impresora', 'err');
+    return;
+  }
   if (!snap) snap = { ok: true, ts: Date.now(), printer: {}, job: {} };
   snap.ts = Date.now();
   snap.serverStatus = 200;
@@ -792,3 +841,206 @@ window.onOctoStatus = function (ok, detail) {
   wsOk = !!ok;
   conLine('[SockJS] ' + (detail || (ok ? 'conectado' : 'desconectado')), ok ? 'ok' : 'err');
 };
+
+/* ---------------- avisos ---------------- */
+var notices = [];
+function loadNotices() {
+  try { notices = JSON.parse(localStorage.getItem('printdeck.notices') || '[]'); } catch (e) { notices = []; }
+  if (!(notices instanceof Array)) notices = [];
+}
+function saveNotices() {
+  notices = notices.slice(0, 100);
+  localStorage.setItem('printdeck.notices', JSON.stringify(notices));
+  updateNoticeBadge();
+}
+function addNotice(title, text, sev) {
+  notices.unshift({ id: String(Date.now()) + Math.random(), ts: Date.now(), title: title, text: text || '', sev: sev || 'info', read: false });
+  saveNotices();
+  if (currentPage === 'notices') renderNotices();
+}
+function notifyUser(title, text, sev) {
+  addNotice(title, text, sev);
+  native('notify', { title: title, text: text });
+}
+function updateNoticeBadge() {
+  var n = 0;
+  notices.forEach(function (x) { if (!x.read) n++; });
+  var el = $('#notice-count');
+  if (el) el.textContent = n ? String(n) : '';
+  var tab = null;
+  $$('#tabs button').forEach(function (b) { if (b.getAttribute('data-page') === 'more') tab = b; });
+  if (tab) tab.textContent = 'Más' + (n ? ' •' : '');
+}
+function renderNotices() {
+  var list = $('#notices-list');
+  if (!list) return;
+  setText('notices-unread', String(notices.filter(function (x) { return !x.read; }).length));
+  list.innerHTML = '';
+  if (!notices.length) { list.textContent = 'Sin avisos.'; return; }
+  notices.forEach(function (n) {
+    var row = document.createElement('div');
+    row.className = 'notice' + (n.read ? ' read' : '');
+    var d = document.createElement('div');
+    d.className = 'fname';
+    d.textContent = n.title;
+    var s = document.createElement('small');
+    s.textContent = new Date(n.ts).toLocaleString() + (n.text ? ' · ' + n.text : '');
+    d.appendChild(s);
+    var del = document.createElement('button');
+    del.className = 'mini danger';
+    del.textContent = 'Borrar';
+    del.onclick = function (ev) {
+      ev.stopPropagation();
+      notices = notices.filter(function (x) { return x.id !== n.id; });
+      saveNotices(); renderNotices();
+    };
+    row.onclick = function () { n.read = true; saveNotices(); renderNotices(); };
+    row.appendChild(d); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+/* ---------------- GPIO Enclosure ---------------- */
+var gpioTimer = null;
+function loadGpio() {
+  var list = $('#gpio-list');
+  if (!list) return;
+  native('enclosureOutputs').then(function (r) {
+    if (!r.ok) { list.textContent = 'Error: ' + (r.error || r.status); return; }
+    var outs = r.outputs || [];
+    if (!outs.length) { list.textContent = 'No hay salidas configuradas en Enclosure.'; return; }
+    list.innerHTML = '';
+    outs.forEach(function (o) {
+      var on = String(o.State || '').trim() === 'ON';
+      var row = document.createElement('div');
+      row.className = 'gpio-row';
+      var d = document.createElement('div');
+      d.className = 'fname';
+      d.textContent = o.label;
+      var s = document.createElement('small');
+      s.textContent = 'GPIO ' + o.GPIO_Pin + ' · ' + (on ? 'ON' : 'OFF');
+      d.appendChild(s);
+      var b = document.createElement('button');
+      b.className = 'mini ' + (on ? 'primary' : '');
+      b.textContent = on ? 'Apagar' : 'Encender';
+      b.onclick = function () { toggleGpio(o, on); };
+      row.appendChild(d); row.appendChild(b);
+      list.appendChild(row);
+    });
+  });
+}
+function toggleGpio(o, on) {
+  if (!on && /impresora/i.test(o.label || '') && printerBusy()) {
+    toast('No apagues la impresora mientras imprime');
+    return;
+  }
+  if (!confirm((on ? '¿Apagar ' : '¿Encender ') + o.label + ' (GPIO ' + o.GPIO_Pin + ')?')) return;
+  native('enclosureSet', { indexId: o.index_id, status: !on }).then(function (r) {
+    toast(r.ok ? 'Hecho' : 'Error: ' + (r.error || r.status));
+    setTimeout(loadGpio, 800);
+  });
+}
+
+/* ---------------- sistema ---------------- */
+function loadSystem() {
+  var list = $('#sys-list');
+  if (!list) return;
+  native('systemCommands').then(function (r) {
+    if (!r.ok) { list.textContent = 'Error: ' + (r.error || r.status); return; }
+    list.innerHTML = '';
+    var items = [];
+    (r.core || []).forEach(function (c) { c.source = 'core'; items.push(c); });
+    (r.custom || []).forEach(function (c) { c.source = 'custom'; items.push(c); });
+    if (!items.length) { list.textContent = 'No hay comandos disponibles.'; return; }
+    items.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'frow';
+      var d = document.createElement('div');
+      d.className = 'fname';
+      d.textContent = c.name || c.action;
+      var s = document.createElement('small');
+      s.textContent = c.source + ' · ' + c.action;
+      d.appendChild(s);
+      var b = document.createElement('button');
+      b.className = 'mini danger';
+      b.textContent = 'Ejecutar';
+      b.onclick = function () { runSystem(c); };
+      row.appendChild(d); row.appendChild(b);
+      list.appendChild(row);
+    });
+  });
+}
+function runSystem(c) {
+  if (!confirm(c.confirm || ('¿Ejecutar ' + (c.name || c.action) + '?'))) return;
+  if (/shutdown|reboot|restart/i.test(c.action) && !confirm('Se puede cortar la conexión con OctoPrint. ¿Continuar?')) return;
+  native('systemCommand', { source: c.source, action: c.action }).then(function (r) {
+    toast(r.ok ? 'Comando enviado' : 'Error: ' + (r.error || r.status));
+  });
+}
+
+/* ---------------- visor de capas ---------------- */
+var gcode = { loaded: false, zs: [], layers: 0, current: 0 };
+function loadGcode(force) {
+  if (gcode.loaded && !force) { renderGcode(); return; }
+  setText('gcode-status', 'Analizando…');
+  var info = $('#gcode-info');
+  if (info) info.textContent = 'Descargando y analizando el G-code del trabajo actual…';
+  native('gcodePrepare').then(function (r) {
+    if (!r.ok) { setText('gcode-status', 'Error'); if (info) info.textContent = r.error || 'No se pudo analizar'; return; }
+    gcode.loaded = true;
+    gcode.zs = r.zs || [];
+    gcode.layers = r.layers || 0;
+    $('#gcode-slider').max = Math.max(0, gcode.layers - 1);
+    setText('gcode-status', gcode.layers + ' capas');
+    if (info) info.textContent = (r.file || '') + ' · ' + gcode.layers + ' capas';
+    var idx = 0;
+    if (snap && snap.printer && snap.printer.currentZ != null) idx = nearestLayer(snap.printer.currentZ);
+    gcode.current = idx;
+    $('#gcode-slider').value = idx;
+    showLayer(idx);
+  });
+}
+function renderGcode() { if (gcode.loaded) showLayer(gcode.current); }
+function nearestLayer(z) {
+  var best = 0, dist = 1e9;
+  gcode.zs.forEach(function (v, i) { var d = Math.abs(v - z); if (d < dist) { dist = d; best = i; } });
+  return best;
+}
+function showLayer(i) {
+  if (!gcode.layers) return;
+  i = Math.max(0, Math.min(gcode.layers - 1, i));
+  gcode.current = i;
+  $('#gcode-slider').value = i;
+  native('gcodeLayer', { index: i }).then(function (r) {
+    if (!r.ok) return;
+    drawLayer(r.segments || []);
+    setText('gcode-info', 'Capa ' + (i + 1) + '/' + gcode.layers + ' · Z ' + Number(r.z).toFixed(2) + ' mm');
+  });
+}
+function drawLayer(flat) {
+  var c = $('#gcode-canvas');
+  if (!c) return;
+  var w = c.clientWidth || 320, h = 220;
+  c.width = w; c.height = h;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, w, h);
+  if (!flat.length) return;
+  var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  for (var i = 0; i < flat.length; i += 2) {
+    var x = flat[i], y = flat[i + 1];
+    if (x < minx) minx = x; if (x > maxx) maxx = x;
+    if (y < miny) miny = y; if (y > maxy) maxy = y;
+  }
+  var pad = 10, sw = (maxx - minx) || 1, sh = (maxy - miny) || 1;
+  var sc = Math.min((w - 2 * pad) / sw, (h - 2 * pad) / sh);
+  ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 1; ctx.beginPath();
+  for (var j = 0; j < flat.length; j += 4) {
+    ctx.moveTo(pad + (flat[j] - minx) * sc, h - pad - (flat[j + 1] - miny) * sc);
+    ctx.lineTo(pad + (flat[j + 2] - minx) * sc, h - pad - (flat[j + 3] - miny) * sc);
+  }
+  ctx.stroke();
+}
+function updateMore() {
+  setText('more-version', (snap && snap.server) || '--');
+  setText('more-app', cfg.appVersion || '--');
+}

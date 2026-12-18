@@ -159,6 +159,64 @@
     </div>
   </section>
 
+  <section id="page-more" class="page">
+    <div class="card menu">
+      <button data-goto="files">Ficheros</button>
+      <button data-goto="gcode">GCode / capas</button>
+      <button data-goto="gpio">GPIO / Enclosure</button>
+      <button data-goto="notices">Avisos <span id="notice-count"></span></button>
+      <button data-goto="system">Sistema</button>
+    </div>
+    <div class="card"><div class="muted small">OctoPrint <span id="more-version">--</span> · PrintDeck <span id="more-app">--</span></div></div>
+  </section>
+
+  <section id="page-gcode" class="page">
+    <div class="card">
+      <div class="row"><b>Visor de capas</b><span id="gcode-status" class="muted small">--</span></div>
+      <canvas id="gcode-canvas" height="220"></canvas>
+      <input id="gcode-slider" type="range" min="0" max="0" value="0">
+      <div class="controls">
+        <button id="gcode-prev" class="mini">◀</button>
+        <button id="gcode-current" class="mini">Capa actual</button>
+        <button id="gcode-next" class="mini">▶</button>
+        <button id="gcode-reload" class="mini ghost">Reanalizar</button>
+      </div>
+      <div class="muted small" id="gcode-info">Abre un trabajo para analizarlo.</div>
+    </div>
+  </section>
+
+  <section id="page-gpio" class="page">
+    <div class="card">
+      <div class="row"><b>Salidas GPIO (Enclosure)</b><button id="gpio-refresh" class="mini">Refrescar</button></div>
+      <div id="gpio-list" class="list">Cargando…</div>
+      <div class="muted small">Impresora = IO 18 · Leds = IO 23. Apagar la impresora se bloquea durante la impresión.</div>
+    </div>
+  </section>
+
+  <section id="page-notices" class="page">
+    <div class="card">
+      <div class="row"><b>Avisos</b><span id="notices-unread" class="badge">0</span></div>
+      <div class="controls">
+        <button id="notices-read-all" class="mini ghost">Marcar leídas</button>
+        <button id="notices-clear" class="mini danger">Borrar todas</button>
+        <button id="notices-test" class="mini ghost">Aviso de prueba</button>
+      </div>
+      <div id="notices-list" class="list"></div>
+    </div>
+  </section>
+
+  <section id="page-system" class="page">
+    <div class="card">
+      <div class="row"><b>Sistema</b><button id="sys-refresh" class="mini">Refrescar</button></div>
+      <div id="sys-list" class="list">Cargando…</div>
+    </div>
+    <div class="card">
+      <b>Interfaz</b>
+      <div class="controls"><button id="sys-reload-ui" class="ghost">Recargar PrintDeck</button></div>
+      <div class="muted small">Si la app se queda colgada, recarga la interfaz. Si OctoPrint no responde, reinícialo desde la lista de arriba.</div>
+    </div>
+  </section>
+
   <section id="page-settings" class="page">
     <div class="card">
       <b>Servidor OctoPrint</b>

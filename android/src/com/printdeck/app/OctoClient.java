@@ -45,6 +45,25 @@ public class OctoClient {
         return request("DELETE", path, null);
     }
 
+    /** Descarga un recurso binario (G-code) a un fichero. Devuelve el código HTTP. */
+    public int download(String path, java.io.File outFile) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(baseUrl + path).openConnection();
+        c.setConnectTimeout(CONNECT_TIMEOUT);
+        c.setReadTimeout(30000);
+        if (apiKey.length() > 0) c.setRequestProperty("X-Api-Key", apiKey);
+        int code = c.getResponseCode();
+        if (code != 200) { c.disconnect(); return code; }
+        java.io.InputStream is = c.getInputStream();
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+        fos.close();
+        is.close();
+        c.disconnect();
+        return 200;
+    }
+
     public JSONObject request(String method, String path, JSONObject body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + path).openConnection();
         c.setConnectTimeout(CONNECT_TIMEOUT);
@@ -68,8 +87,12 @@ public class OctoClient {
         if (text != null && text.length() > 0) {
             try {
                 out.put("body", new JSONObject(text));
-            } catch (JSONException e) {
-                out.put("body", text);
+            } catch (JSONException e1) {
+                try {
+                    out.put("body", new org.json.JSONArray(text));
+                } catch (JSONException e2) {
+                    out.put("body", text);
+                }
             }
         }
         c.disconnect();

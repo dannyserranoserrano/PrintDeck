@@ -129,6 +129,12 @@ public class OctoBridge {
         if ("settings".equals(op)) return settings();
         if ("plug".equals(op)) return plug(p);
         if ("notify".equals(op)) return notifyUser(p);
+        if ("enclosureOutputs".equals(op)) return enclosureOutputs();
+        if ("enclosureSet".equals(op)) return enclosureSet(p);
+        if ("systemCommands".equals(op)) return systemCommands();
+        if ("systemCommand".equals(op)) return systemCommand(p);
+        if ("gcodePrepare".equals(op)) return gcodePrepare();
+        if ("gcodeLayer".equals(op)) return gcodeLayer(p);
         if ("ui".equals(op)) return ui(p);
         return err("Operacion desconocida: " + op, "unknown");
     }
@@ -146,7 +152,7 @@ public class OctoBridge {
         o.put("server", prefs.getString("server", ""));
         o.put("cameraUrl", prefs.getString("cameraUrl", ""));
         o.put("pollMs", prefs.getInt("pollMs", 3000));
-        o.put("tabs", new JSONArray(prefs.getString("tabs", "[\"status\",\"control\",\"camera\",\"level\",\"files\",\"settings\"]")));
+        o.put("tabs", new JSONArray(prefs.getString("tabs", "[\"status\",\"control\",\"camera\",\"level\",\"more\",\"settings\"]")));
         o.put("brightness", prefs.getFloat("brightness", 0.7f));
         o.put("keepAwake", prefs.getBoolean("keepAwake", true));
         o.put("batteryEnabled", prefs.getBoolean("batteryEnabled", false));
@@ -460,6 +466,83 @@ public class OctoBridge {
         JSONObject o = new JSONObject();
         o.put("ok", true);
         return o;
+    }
+
+    private static GcodeIndex gcodeIndex;
+
+    private JSONObject enclosureOutputs() throws Exception {
+        JSONObject r = requireClient().get("/plugin/enclosure/outputs");
+        if (r.optInt("status") != 200) return err("HTTP " + r.optInt("status"), "http");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("outputs", r.opt("body"));
+        return out;
+    }
+
+    private JSONObject enclosureSet(JSONObject p) throws Exception {
+        int id = p.optInt("indexId", -1);
+        if (id < 0 || id > 99) return err("Salida invalida", "policy");
+        JSONObject body = new JSONObject();
+        body.put("status", p.optBoolean("status", false));
+        JSONObject r = requireClient().post("/plugin/enclosure/outputs/" + id, body);
+        JSONObject out = new JSONObject(r.toString());
+        out.put("ok", r.optInt("status") >= 200 && r.optInt("status") < 300);
+        return out;
+    }
+
+    private JSONObject systemCommands() throws Exception {
+        JSONObject r = requireClient().get("/api/system/commands");
+        if (r.optInt("status") != 200) return err("HTTP " + r.optInt("status"), "http");
+        JSONObject b = r.optJSONObject("body");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("core", b != null ? b.optJSONArray("core") : new JSONArray());
+        out.put("custom", b != null ? b.optJSONArray("custom") : new JSONArray());
+        return out;
+    }
+
+    private JSONObject systemCommand(JSONObject p) throws Exception {
+        String source = p.optString("source", "core");
+        String action = p.optString("action", "");
+        if (!source.matches("[a-z0-9_]+") || !action.matches("[a-z0-9_]+")) return err("Comando invalido", "policy");
+        JSONObject r = requireClient().post("/api/system/commands/" + source + "/" + action, new JSONObject());
+        JSONObject out = new JSONObject(r.toString());
+        out.put("ok", r.optInt("status") >= 200 && r.optInt("status") < 300);
+        return out;
+    }
+
+    private JSONObject gcodePrepare() throws Exception {
+        JSONObject job = requireClient().get("/api/job");
+        JSONObject jb = job.optJSONObject("body");
+        JSONObject file = jb != null ? jb.optJSONObject("job") : null;
+        file = file != null ? file.optJSONObject("file") : null;
+        if (file == null || file.optString("path").length() == 0) return err("No hay trabajo activo", "job");
+        String origin = file.optString("origin", "local");
+        String path = file.optString("path");
+        java.io.File cache = new java.io.File(activity.getCacheDir(), "viewer.gcode");
+        int code = requireClient().download("/api/files/" + origin + "/" + encodePath(path), cache);
+        if (code != 200) return err("No se pudo descargar el G-code (HTTP " + code + ")", "http");
+        gcodeIndex = new GcodeIndex(cache);
+        gcodeIndex.parse();
+        JSONArray zs = new JSONArray();
+        for (int i = 0; i < gcodeIndex.size(); i++) zs.put(gcodeIndex.z(i));
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("file", file.optString("display", file.optString("name")));
+        out.put("layers", gcodeIndex.size());
+        out.put("zs", zs);
+        return out;
+    }
+
+    private JSONObject gcodeLayer(JSONObject p) throws Exception {
+        if (gcodeIndex == null) return err("Analiza primero el G-code", "state");
+        int i = p.optInt("index", 0);
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("index", i);
+        out.put("z", gcodeIndex.z(i));
+        out.put("segments", gcodeIndex.segments(i, 4000));
+        return out;
     }
 
     private static JSONObject err(String msg, String kind) {
