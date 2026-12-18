@@ -162,3 +162,4 @@ select { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-
 #gcode-slider { width: 100%; margin: 8px 0; }
 #notice-count { color: #e3b341; font-weight: 700; }
 .pad.z + .pad.z { margin-top: 16px; }
+#remote-url { flex: 1; padding: 8px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3; }

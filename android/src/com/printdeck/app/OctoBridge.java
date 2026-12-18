@@ -126,6 +126,7 @@ public class OctoBridge {
         if ("gcode".equals(op)) return gcode(p);
         if ("files".equals(op)) return files();
         if ("pickAndUpload".equals(op)) return pickAndUpload();
+        if ("remoteUpload".equals(op)) return remoteUpload(p);
         if ("fileCommand".equals(op)) return fileCommand(p);
         if ("fileDelete".equals(op)) return fileDelete(p);
         if ("profile".equals(op)) return simpleGet("/api/printerprofiles");
@@ -451,6 +452,48 @@ public class OctoBridge {
             case BatteryManager.BATTERY_HEALTH_COLD: return "cold";
             default: return "unknown";
         }
+    }
+
+    private JSONObject remoteUpload(JSONObject p) throws Exception {
+        String url = p.optString("url", "").trim();
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return err("URL invalida", "policy");
+        java.io.File cache = new java.io.File(activity.getCacheDir(), "remote.gcode");
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setConnectTimeout(5000);
+        c.setReadTimeout(60000);
+        int code = c.getResponseCode();
+        if (code != 200) { c.disconnect(); return err("HTTP " + code, "http"); }
+        String name = p.optString("name", "").trim();
+        if (name.length() == 0) {
+            String path = c.getURL().getPath();
+            name = path.substring(path.lastIndexOf('/') + 1);
+            if (name.length() == 0) name = "remote.gcode";
+        }
+        String lower = name.toLowerCase();
+        if (!(lower.endsWith(".gcode") || lower.endsWith(".gco") || lower.endsWith(".g"))) name = name + ".gcode";
+        java.io.InputStream is = c.getInputStream();
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(cache);
+        byte[] buf = new byte[8192];
+        long total = 0;
+        int n;
+        while ((n = is.read(buf)) > 0) {
+            total += n;
+            if (total > 200L * 1024 * 1024) {
+                fos.close(); is.close(); c.disconnect();
+                return err("Fichero demasiado grande (max 200 MB)", "policy");
+            }
+            fos.write(buf, 0, n);
+        }
+        fos.close(); is.close(); c.disconnect();
+        java.io.InputStream in = new java.io.FileInputStream(cache);
+        JSONObject r = requireClient().upload("/api/files/local", name, in);
+        boolean ok = r.optInt("status") >= 200 && r.optInt("status") < 300;
+        JSONObject out = new JSONObject();
+        out.put("ok", ok);
+        out.put("name", name);
+        out.put("bytes", total);
+        if (!ok) out.put("error", "HTTP " + r.optInt("status"));
+        return out;
     }
 
     private JSONObject pickAndUpload() throws Exception {

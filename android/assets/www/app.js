@@ -218,6 +218,15 @@ function bindUI() {
   $('#files-upload').onclick = function () {
     native('pickAndUpload').then(function (r) { if (!r.ok) toast(r.error || 'Error'); else toast('Elige un G-code'); });
   };
+  $('#remote-upload').onclick = function () {
+    var url = $('#remote-url').value.trim();
+    if (!url) { toast('Escribe una URL'); return; }
+    toast('Descargando…');
+    native('remoteUpload', { url: url }).then(function (r) {
+      toast(r.ok ? 'Subido: ' + r.name : 'Error: ' + (r.error || 'desconocido'));
+      if (r.ok) loadFiles();
+    });
+  };
   $('#cfg-save').onclick = saveSettings;
   $('#cfg-test').onclick = testConnection;
   $('#cfg-brightness').oninput = function () { native('ui', { brightness: this.value / 100 }); };
