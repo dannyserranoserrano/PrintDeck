@@ -215,6 +215,9 @@ function bindUI() {
   $('#cam').onclick = function () { $('.camwrap').classList.toggle('fullscreen'); };
   $('#cfg-reload').onclick = function () { location.reload(); };
   $('#files-refresh').onclick = loadFiles;
+  $('#files-upload').onclick = function () {
+    native('pickAndUpload').then(function (r) { if (!r.ok) toast(r.error || 'Error'); else toast('Elige un G-code'); });
+  };
   $('#cfg-save').onclick = saveSettings;
   $('#cfg-test').onclick = testConnection;
   $('#cfg-brightness').oninput = function () { native('ui', { brightness: this.value / 100 }); };
@@ -370,7 +373,7 @@ function onFilesClick(e) {
   var doPrint = b.getAttribute('data-print') !== null;
   if (doPrint && !confirm('¿Iniciar la impresión de ' + parts[1] + '?')) return;
   native('fileCommand', { origin: parts[0], path: parts[1], print: doPrint }).then(function (r) {
-    toast(r.ok ? (doPrint ? 'Impresión iniciada' : 'Fichero seleccionado') : 'Error: ' + (r.error || r.status));
+    toast(r.ok ? (doPrint ? 'Impresión iniciada' : 'Fichero seleccionado') : (r.status === 409 ? 'Impresora no operativa: conéctala primero' : 'Error: ' + (r.error || r.status)));
     poll();
   });
 }
@@ -1045,3 +1048,8 @@ function updateMore() {
   setText('more-version', (snap && snap.server) || '--');
   setText('more-app', cfg.appVersion || '--');
 }
+
+window.onUploadResult = function (ok, msg) {
+  toast(msg || (ok ? 'Subido' : 'Error'));
+  if (ok) loadFiles();
+};

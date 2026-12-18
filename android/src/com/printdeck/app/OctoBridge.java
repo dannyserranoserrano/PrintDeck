@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
@@ -35,6 +36,7 @@ public class OctoBridge {
     private static final Set<String> POST_PATHS = new HashSet<String>(Arrays.asList(
             "/api/job", "/api/connection", "/api/printer/command",
             "/api/printer/tool", "/api/printer/bed", "/api/printer/printhead"));
+    public static final int REQ_UPLOAD = 4711;
 
     private final Activity activity;
     private final WebView web;
@@ -123,6 +125,7 @@ public class OctoBridge {
         if ("post".equals(op)) return post(p);
         if ("gcode".equals(op)) return gcode(p);
         if ("files".equals(op)) return files();
+        if ("pickAndUpload".equals(op)) return pickAndUpload();
         if ("fileCommand".equals(op)) return fileCommand(p);
         if ("fileDelete".equals(op)) return fileDelete(p);
         if ("profile".equals(op)) return simpleGet("/api/printerprofiles");
@@ -448,6 +451,52 @@ public class OctoBridge {
             case BatteryManager.BATTERY_HEALTH_COLD: return "cold";
             default: return "unknown";
         }
+    }
+
+    private JSONObject pickAndUpload() throws Exception {
+        main.post(new Runnable() {
+            @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                activity.startActivityForResult(i, REQ_UPLOAD);
+            }
+        });
+        JSONObject o = new JSONObject();
+        o.put("ok", true);
+        return o;
+    }
+
+    public void onUploadResult(final Uri uri) {
+        if (uri == null) { pushJs("window.onUploadResult(false,'Cancelado')"); return; }
+        exec.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    String name = queryName(uri);
+                    String lower = name.toLowerCase();
+                    if (!(lower.endsWith(".gcode") || lower.endsWith(".gco") || lower.endsWith(".g")))
+                        throw new Exception("Solo se admiten ficheros G-code");
+                    java.io.InputStream in = activity.getContentResolver().openInputStream(uri);
+                    if (in == null) throw new Exception("No se pudo abrir el fichero");
+                    JSONObject r = requireClient().upload("/api/files/local", name, in);
+                    boolean ok = r.optInt("status") >= 200 && r.optInt("status") < 300;
+                    pushJs("window.onUploadResult(" + ok + "," + JSONObject.quote(ok ? "Subido: " + name : "Error HTTP " + r.optInt("status")) + ")");
+                } catch (Exception e) {
+                    pushJs("window.onUploadResult(false," + JSONObject.quote(e.getMessage() == null ? "Error" : e.getMessage()) + ")");
+                }
+            }
+        });
+    }
+
+    private String queryName(Uri uri) {
+        String name = "upload.gcode";
+        android.database.Cursor c = activity.getContentResolver().query(uri, null, null, null, null);
+        if (c != null) {
+            int idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+            if (c.moveToFirst() && idx >= 0) name = c.getString(idx);
+            c.close();
+        }
+        return name;
     }
 
     private JSONObject notifyUser(JSONObject p) throws Exception {

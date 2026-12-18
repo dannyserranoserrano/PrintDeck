@@ -68,6 +68,39 @@ public class OctoClient {
         return 200;
     }
 
+    /** Sube un fichero por multipart/form-data. */
+    public JSONObject upload(String path, String filename, java.io.InputStream in) throws Exception {
+        String boundary = "----PrintDeck" + System.currentTimeMillis();
+        HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + path).openConnection();
+        c.setConnectTimeout(CONNECT_TIMEOUT);
+        c.setReadTimeout(60000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        if (apiKey.length() > 0) c.setRequestProperty("X-Api-Key", apiKey);
+        c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+        OutputStream os = c.getOutputStream();
+        String safe = filename.replace("\"", "").replace("\r", "").replace("\n", "");
+        os.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + safe
+                + "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes("UTF-8"));
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        in.close();
+        os.write(("\r\n--" + boundary + "--\r\n").getBytes("UTF-8"));
+        os.close();
+        int code = c.getResponseCode();
+        InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        String text = read(is);
+        JSONObject out = new JSONObject();
+        out.put("status", code);
+        if (text != null && text.length() > 0) {
+            try { out.put("body", new JSONObject(text)); }
+            catch (JSONException e) { out.put("body", text); }
+        }
+        c.disconnect();
+        return out;
+    }
+
     public JSONObject request(String method, String path, JSONObject body) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + path).openConnection();
         c.setConnectTimeout(CONNECT_TIMEOUT);

@@ -1,6 +1,8 @@
 package com.printdeck.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Bitmap;
 import android.util.Log;
@@ -104,6 +106,16 @@ public class MainActivity extends Activity {
                         if (!"true".equals(value)) finish();
                     }
                 });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == OctoBridge.REQ_UPLOAD) {
+            Uri uri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (bridge != null) bridge.onUploadResult(uri);
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override
