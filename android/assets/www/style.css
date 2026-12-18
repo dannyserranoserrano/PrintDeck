@@ -122,8 +122,8 @@ details summary { font-weight: 600; }
 .pad.right { grid-area: 2 / 3; } .pad.down { grid-area: 3 / 2; }
 .zpad { display: flex; gap: 8px; margin-bottom: 8px; }
 .zpad .pad { border-radius: 12px; font-size: 16px; flex: 1; min-height: 46px; }
-.padwrap { display: flex; gap: 32px; align-items: center; justify-content: center; }
-.zcol { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.padwrap { display: flex; gap: 48px; align-items: center; justify-content: center; }
+.zcol { display: flex; flex-direction: column; align-items: center; gap: 28px; }
 .zlabel { color: #8b949e; font-size: 12px; font-weight: 700; }
 .pad.z { width: 56px; height: 56px; border-radius: 50%; font-size: 20px; flex: none; }
 .seg { display: flex; margin: 6px 0; }
