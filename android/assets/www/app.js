@@ -676,6 +676,7 @@ function onControlClick(e) {
 }
 function bindControl() {
   $('#page-control').onclick = onControlClick;
+  $('#page-gcode').onclick = onControlClick;
   $('#jog-home').onclick = function () {
     if (!canControl()) { toast('Impresora ocupada o desconectada'); return; }
     if (confirm('¿Hacer home de X e Y?')) sendGcode(['G28 X Y']);
@@ -827,7 +828,7 @@ window.onOctoPush = function (raw) {
 };
 var logQueue = [], logTimer = null;
 window.onOctoLog = function (lines) {
-  if (currentPage !== 'control') return;
+  if (currentPage !== 'gcode') return;
   String(lines).split('\n').forEach(function (l) { if (l) logQueue.push(l); });
   if (logQueue.length > 100) logQueue.splice(0, logQueue.length - 100);
   if (logTimer) return;

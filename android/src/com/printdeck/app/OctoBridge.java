@@ -484,7 +484,7 @@ public class OctoBridge {
         if (id < 0 || id > 99) return err("Salida invalida", "policy");
         JSONObject body = new JSONObject();
         body.put("status", p.optBoolean("status", false));
-        JSONObject r = requireClient().post("/plugin/enclosure/outputs/" + id, body);
+        JSONObject r = requireClient().patch("/plugin/enclosure/outputs/" + id, body);
         JSONObject out = new JSONObject(r.toString());
         out.put("ok", r.optInt("status") >= 200 && r.optInt("status") < 300);
         return out;
@@ -521,7 +521,28 @@ public class OctoBridge {
         String path = file.optString("path");
         java.io.File cache = new java.io.File(activity.getCacheDir(), "viewer.gcode");
         int code = requireClient().download("/api/files/" + origin + "/" + encodePath(path), cache);
-        if (code != 200) return err("No se pudo descargar el G-code (HTTP " + code + ")", "http");
+        if (code != 200 && !"local".equals(origin)) {
+            JSONObject list = requireClient().get("/api/files/local?recursive=true");
+            JSONObject lb = list.optJSONObject("body");
+            JSONArray files = lb != null ? lb.optJSONArray("files") : null;
+            String name = file.optString("name");
+            String found = null;
+            if (files != null) {
+                for (int i = 0; i < files.length(); i++) {
+                    JSONObject x = files.optJSONObject(i);
+                    if (x != null && name.equals(x.optString("name")) && "machinecode".equals(x.optString("type"))) {
+                        found = x.optString("path");
+                        break;
+                    }
+                }
+            }
+            if (found != null) {
+                origin = "local";
+                path = found;
+                code = requireClient().download("/api/files/local/" + encodePath(found), cache);
+            }
+        }
+        if (code != 200) return err("No se pudo descargar el G-code " + origin + "/" + path + " (HTTP " + code + ")", "http");
         gcodeIndex = new GcodeIndex(cache);
         gcodeIndex.parse();
         JSONArray zs = new JSONArray();

@@ -53,16 +53,21 @@
   <section id="page-control" class="page">
     <div class="card">
       <div class="row"><b>Control manual</b><span id="ctl-state" class="muted small">--</span></div>
-      <div class="dpad">
-        <button class="pad up" data-jog="y,+" title="Y+">▲</button>
-        <button class="pad left" data-jog="x,-" title="X−">◀</button>
-        <button class="pad center" id="jog-home" title="Home X/Y">⌂</button>
-        <button class="pad right" data-jog="x,+" title="X+">▶</button>
-        <button class="pad down" data-jog="y,-" title="Y−">▼</button>
+      <div class="padwrap">
+        <div class="dpad">
+          <button class="pad up" data-jog="y,+" title="Y+">▲</button>
+          <button class="pad left" data-jog="x,-" title="X−">◀</button>
+          <button class="pad center" id="jog-home" title="Home X/Y">⌂</button>
+          <button class="pad right" data-jog="x,+" title="X+">▶</button>
+          <button class="pad down" data-jog="y,-" title="Y−">▼</button>
+        </div>
+        <div class="zcol">
+          <span class="zlabel">Z</span>
+          <button class="pad z" data-jog="z,+" title="Z+">▲</button>
+          <button class="pad z" data-jog="z,-" title="Z−">▼</button>
+        </div>
       </div>
-      <div class="zpad">
-        <button class="pad" data-jog="z,+">Z ▲</button>
-        <button class="pad" data-jog="z,-">Z ▼</button>
+      <div class="row">
         <button id="jog-motors" class="ghost">Motores off</button>
       </div>
       <div class="seg" id="jog-step">
@@ -93,20 +98,6 @@
         <button data-fan="0" class="ghost">Fan 0</button>
         <button data-fan="128" class="ghost">Fan 50</button>
         <button data-fan="255" class="ghost">Fan 100</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="row"><b>Consola G-code</b><button id="con-clear" class="mini">Limpiar</button></div>
-      <div id="con-log" class="console"></div>
-      <div class="row">
-        <input id="con-input" placeholder="G28" autocapitalize="characters">
-        <button id="con-send" class="mini primary">Enviar</button>
-      </div>
-      <div class="controls">
-        <button class="mini ghost" data-cmd="M105">M105</button>
-        <button class="mini ghost" data-cmd="M115">M115</button>
-        <button class="mini ghost" data-cmd="G28">G28</button>
-        <button class="mini danger" data-cmd="M112">M112</button>
       </div>
     </div>
   </section>
@@ -182,6 +173,20 @@
         <button id="gcode-reload" class="mini ghost">Reanalizar</button>
       </div>
       <div class="muted small" id="gcode-info">Abre un trabajo para analizarlo.</div>
+    </div>
+    <div class="card">
+      <div class="row"><b>Consola G-code</b><button id="con-clear" class="mini">Limpiar</button></div>
+      <div id="con-log" class="console"></div>
+      <div class="row">
+        <input id="con-input" placeholder="G28" autocapitalize="characters">
+        <button id="con-send" class="mini primary">Enviar</button>
+      </div>
+      <div class="controls">
+        <button class="mini ghost" data-cmd="M105">M105</button>
+        <button class="mini ghost" data-cmd="M115">M115</button>
+        <button class="mini ghost" data-cmd="G28">G28</button>
+        <button class="mini danger" data-cmd="M112">M112</button>
+      </div>
     </div>
   </section>
 

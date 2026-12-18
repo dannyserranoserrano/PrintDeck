@@ -41,6 +41,10 @@ public class OctoClient {
         return request("POST", path, body);
     }
 
+    public JSONObject patch(String path, JSONObject body) throws Exception {
+        return request("PATCH", path, body);
+    }
+
     public JSONObject delete(String path) throws Exception {
         return request("DELETE", path, null);
     }
