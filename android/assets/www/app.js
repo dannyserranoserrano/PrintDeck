@@ -18,10 +18,14 @@ var TABS = [
   { id: 'control', label: 'Control' },
   { id: 'camera', label: 'Cámara' },
   { id: 'level', label: 'Nivelar' },
-  { id: 'more', label: 'Más' },
-  { id: 'settings', label: 'Ajustes' }
+  { id: 'files', label: 'Ficheros' },
+  { id: 'gcode', label: 'GCode' },
+  { id: 'gpio', label: 'GPIO' },
+  { id: 'notices', label: 'Avisos' },
+  { id: 'settings', label: 'Ajustes' },
+  { id: 'system', label: 'Sistema' }
 ];
-var TAB_FOR_PAGE = { files: 'more', gcode: 'more', gpio: 'more', notices: 'more', system: 'more' };
+var TAB_FOR_PAGE = {};
 
 /* ---------------- puente ---------------- */
 function native(op, payload) {
@@ -88,6 +92,8 @@ document.addEventListener('DOMContentLoaded', function () {
     startClock();
     poll();
     schedulePoll();
+    loadQuickOutputs();
+    setInterval(loadQuickOutputs, 15000);
     setInterval(batteryGuard, 60000);
     if (!cfg.hasApiKey) showPage('settings');
   });
@@ -255,6 +261,14 @@ function bindUI() {
   };
   $('#gcode-reload').onclick = function () { loadGcode(true); };
   $('#gpio-refresh').onclick = loadGpio;
+  $('#qa-leds').onclick = function () {
+    var o = findOutput(/led|luz|light/i);
+    if (o) toggleGpio(o, String(o.State).trim() === 'ON');
+  };
+  $('#qa-printer').onclick = function () {
+    var o = findOutput(/impresora|printer/i);
+    if (o) toggleGpio(o, String(o.State).trim() === 'ON');
+  };
   $('#sys-refresh').onclick = loadSystem;
   $('#sys-reload-ui').onclick = function () { location.reload(); };
   $('#notices-read-all').onclick = function () {
@@ -951,7 +965,7 @@ function toggleGpio(o, on) {
   if (!confirm((on ? '¿Apagar ' : '¿Encender ') + o.label + ' (GPIO ' + o.GPIO_Pin + ')?')) return;
   native('enclosureSet', { indexId: o.index_id, status: !on }).then(function (r) {
     toast(r.ok ? 'Hecho' : 'Error: ' + (r.error || r.status));
-    setTimeout(loadGpio, 800);
+    setTimeout(function () { loadGpio(); loadQuickOutputs(); }, 800);
   });
 }
 
@@ -1063,3 +1077,22 @@ window.onUploadResult = function (ok, msg) {
   toast(msg || (ok ? 'Subido' : 'Error'));
   if (ok) loadFiles();
 };
+
+/* ---------------- accesos rapidos GPIO ---------------- */
+var quickOutputs = [];
+function loadQuickOutputs() {
+  native('enclosureOutputs').then(function (r) {
+    quickOutputs = r.ok ? (r.outputs || []) : [];
+    renderQuickOutputs();
+  });
+}
+function findOutput(re) {
+  for (var i = 0; i < quickOutputs.length; i++) if (re.test(quickOutputs[i].label || '')) return quickOutputs[i];
+  return null;
+}
+function renderQuickOutputs() {
+  var leds = findOutput(/led|luz|light/i), prn = findOutput(/impresora|printer/i);
+  var bl = $('#qa-leds'), bp = $('#qa-printer');
+  if (bl) { bl.textContent = leds ? 'Luces ' + (String(leds.State).trim() === 'ON' ? 'ON' : 'OFF') : 'Luces --'; bl.disabled = !leds; }
+  if (bp) { bp.textContent = prn ? 'Impresora ' + (String(prn.State).trim() === 'ON' ? 'ON' : 'OFF') : 'Impresora --'; bp.disabled = !prn; }
+}

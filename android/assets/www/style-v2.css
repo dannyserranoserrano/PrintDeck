@@ -18,11 +18,11 @@ main { position: absolute; top: 40px; bottom: 54px; left: 0; right: 0; overflow:
 .page.active { display: block; }
 nav {
   position: fixed; bottom: 0; left: 0; right: 0; height: 54px; z-index: 10;
-  display: flex; background: #11161d; border-top: 1px solid #21262d;
+  display: flex; overflow-x: auto; overflow-y: hidden; background: #11161d; border-top: 1px solid #21262d;
 }
 nav button {
-  flex: 1; border: 0; background: transparent; color: #8b949e;
-  font-size: 12px; font-weight: 600; padding: 6px 0;
+  flex: 0 0 auto; border: 0; background: transparent; color: #8b949e;
+  font-size: 11px; font-weight: 600; padding: 6px 10px; min-width: 72px;
 }
 nav button.active { color: #58a6ff; border-top: 3px solid #58a6ff; }
 .card {

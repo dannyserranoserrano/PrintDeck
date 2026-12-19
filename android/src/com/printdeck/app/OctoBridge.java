@@ -156,7 +156,10 @@ public class OctoBridge {
         o.put("server", prefs.getString("server", ""));
         o.put("cameraUrl", prefs.getString("cameraUrl", ""));
         o.put("pollMs", prefs.getInt("pollMs", 3000));
-        o.put("tabs", new JSONArray(prefs.getString("tabs", "[\"status\",\"control\",\"camera\",\"level\",\"more\",\"settings\"]")));
+        String defTabs = "[\"status\",\"control\",\"camera\",\"level\",\"files\",\"gcode\",\"gpio\",\"notices\",\"settings\",\"system\"]";
+        String savedTabs = prefs.getString("tabs", null);
+        if (savedTabs == null || (!savedTabs.contains("notices") && !savedTabs.contains("gcode"))) savedTabs = defTabs;
+        o.put("tabs", new JSONArray(savedTabs));
         o.put("brightness", prefs.getFloat("brightness", 0.7f));
         o.put("keepAwake", prefs.getBoolean("keepAwake", true));
         o.put("batteryEnabled", prefs.getBoolean("batteryEnabled", false));
