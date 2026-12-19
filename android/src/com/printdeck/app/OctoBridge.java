@@ -615,7 +615,7 @@ public class OctoBridge {
         String origin = file.optString("origin", "local");
         String path = file.optString("path");
         java.io.File cache = new java.io.File(activity.getCacheDir(), "viewer.gcode");
-        int code = requireClient().download("/api/files/" + origin + "/" + encodePath(path), cache);
+        int code = requireClient().download("/downloads/files/" + origin + "/" + encodePath(path), cache);
         if (code != 200 && !"local".equals(origin)) {
             JSONObject list = requireClient().get("/api/files/local?recursive=true");
             JSONObject lb = list.optJSONObject("body");
@@ -634,7 +634,7 @@ public class OctoBridge {
             if (found != null) {
                 origin = "local";
                 path = found;
-                code = requireClient().download("/api/files/local/" + encodePath(found), cache);
+                code = requireClient().download("/downloads/files/local/" + encodePath(found), cache);
             }
         }
         if (code != 200) return err("No se pudo descargar el G-code " + origin + "/" + path + " (HTTP " + code + ")", "http");
